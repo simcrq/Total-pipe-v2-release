@@ -70,13 +70,14 @@ def _resolve_item(item, bindings):
     return item.get('text', '')
 
 
-def page_whitespace_metrics(page, bindings=None, *, page_index=None):
+def page_whitespace_metrics(page, bindings=None, *, page_index=None, spec=None):
     """Measure exact 2D body-area visible ink coverage and largest empty rectangle."""
     from deck_compiler.whitespace import (
         DEFAULT_SCENE_BODY,
         analyze_region_whitespace,
         estimate_scene_object_box,
     )
+    from .chrome_presets import chrome_body_box
 
     objects = list(_flatten_objects(page.get('objects') or []))
     occupied = []
@@ -84,8 +85,9 @@ def page_whitespace_metrics(page, bindings=None, *, page_index=None):
         box = estimate_scene_object_box(obj, bindings)
         if box is not None:
             occupied.append(box)
+    region = tuple(chrome_body_box(spec, page)) if spec is not None else DEFAULT_SCENE_BODY
     spatial = analyze_region_whitespace(
-        occupied, DEFAULT_SCENE_BODY, min_empty_size=(3.6, 1.8), margin=0.0
+        occupied, region, min_empty_size=(3.6, 1.8), margin=0.0
     )
     is_cover = page_index == 1 and bool(page.get('title') or page.get('title_ref'))
     sparse = (not is_cover) and (
@@ -115,8 +117,15 @@ def validate_spec(spec, spec_path):
     topic = is_topic_scene(spec)
     metrics = []
     ids = set()
+    from .chrome_presets import VALID_CHROME_IDS, resolve_chrome
+    theme_chrome = (spec.get('theme') or {}).get('chrome')
+    if theme_chrome is not None and theme_chrome not in VALID_CHROME_IDS:
+        errors.append('theme.chrome invalid: %r' % (theme_chrome,))
     for index, page in enumerate(pages, 1):
         pid = page.get('id') or 'P%d' % index
+        page_chrome = resolve_chrome(spec, page)
+        if page_chrome not in VALID_CHROME_IDS:
+            errors.append('%s: chrome invalid: %r' % (pid, page_chrome))
         if pid in ids:
             errors.append('%s: duplicate page id' % pid)
         ids.add(pid)
@@ -255,7 +264,7 @@ def validate_spec(spec, spec_path):
                     continue
                 if _overlap(a, b):
                     errors.append('%s: text collision %s vs %s' % (pid, a_id, b_id))
-        spatial = page_whitespace_metrics(page, bindings, page_index=index)
+        spatial = page_whitespace_metrics(page, bindings, page_index=index, spec=spec)
         metrics.append({
             'page_id': pid,
             'body_chars': body_chars,
@@ -321,7 +330,7 @@ def expression_report(spec, spec_path):
                     card_area += area
         plain = ''.join(text)
         text_only = native == 0
-        spatial = page_whitespace_metrics(page, bindings, page_index=len(rows) + 1)
+        spatial = page_whitespace_metrics(page, bindings, page_index=len(rows) + 1, spec=spec)
         rows.append({'page_id': page.get('id'), 'native_moves': native, 'lists': lists,
                      'inline_math': formulas, 'card_area': round(card_area, 2),
                      'text_only': text_only, 'chars': len(plain),
@@ -449,7 +458,7 @@ def preview_page(spec_path, page_id, out_dir):
             png_whitespace = analyze_rendered_png_whitespace(png)
     except Exception as error:
         issues.append({'rule': 'PREVIEW_RASTERIZE_FAILED', 'severity': 'FAIL', 'message': str(error)})
-    spatial = page_whitespace_metrics(page, spec.get('bindings') or {}, page_index=original_index)
+    spatial = page_whitespace_metrics(page, spec.get('bindings') or {}, page_index=original_index, spec=spec)
     if spatial['sparse']:
         issues.append({
             'rule': 'PAGE_SCENE_SPARSE_LAYOUT',

@@ -142,7 +142,7 @@ class Renderer:
             level = max(0, min(3, int(item.get('level', 0))))
             size = item.get('size', base_size)
             p.level = level
-            p.line_spacing = item.get('line_spacing', obj.get('line_spacing', 1.15))
+            p.line_spacing = item.get('line_spacing', obj.get('line_spacing', 1.3))
             p.space_after = Pt(item.get('space_after', obj.get('space_after', 7)))
             pPr = p._p.get_or_add_pPr()
             pPr.set('marL', str(int(Inches(0.22 + 0.28 * level))))
@@ -218,7 +218,7 @@ class Renderer:
                                       else self.accent if hit else color)
 
     def add_text(self, slide, x, y, w, h, text, size=18, color=None, bold=False, italic=False,
-                 align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.TOP, spacing=1.12, bullet=False,
+                 align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.TOP, spacing=1.3, bullet=False,
                  emphasis=None, emphasis_color=None):
         tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
         tf = tb.text_frame
@@ -541,7 +541,7 @@ class Renderer:
                 rgb(obj.get('color')) if obj.get('color') else default_color,
                 obj.get('bold', False), obj.get('italic', False),
                 align_from(obj.get('align', 'left')), anchor_from(obj.get('valign', 'top')),
-                obj.get('line_spacing', 1.12), obj.get('bullet', False),
+                obj.get('line_spacing', 1.3), obj.get('bullet', False),
                 obj.get('emphasis'), obj.get('emphasis_color'),
             )
         elif kind == 'list':
@@ -563,31 +563,37 @@ class Renderer:
         else:
             raise ValueError('Unknown object type: %s' % kind)
 
+    def _rgb(self, value, default='#142735'):
+        return rgb(value, default)
+
     def render_page(self, page, index, total):
+        from .chrome_presets import render_chrome
         slide = self.prs.slides.add_slide(self.prs.slide_layouts[6])
         slide.background.fill.solid()
         slide.background.fill.fore_color.rgb = self.white
-        title_y = page.get('title_y', 0.75)
-        title_h = page.get('title_h', 0.60)
-        title_size = page.get('title_size', 27.5)
-        take_y = page.get('take_y', 1.53)
-        take_h = page.get('take_h', 0.58)
-        if page.get('section'):
-            self.add_section_chip(slide, page['section'])
-        title, take = self.page_text(page, 'title'), self.page_text(page, 'take')
-        if title or not self.topic:
-            self.add_text(slide, MARGIN, title_y, PAGE_W - 2 * MARGIN, title_h,
-                          title, title_size, self.navy, True, spacing=1.0,
-                          emphasis=page.get('title_emphasis'), emphasis_color=self.accent)
-        if take or not self.topic:
-            self.add_take_band(slide, take, take_y, take_h, page.get('take_emphasis'))
-            self.add_rule(slide, MARGIN, 2.165, PAGE_W - 2 * MARGIN, rgb('#D7DEE6'), 0.008)
+        handled = render_chrome(self, slide, page, index, total)
+        if not handled:
+            title_y = page.get('title_y', 0.75)
+            title_h = page.get('title_h', 0.60)
+            title_size = page.get('title_size', 27.5)
+            take_y = page.get('take_y', 1.53)
+            take_h = page.get('take_h', 0.58)
+            if page.get('section'):
+                self.add_section_chip(slide, page['section'])
+            title, take = self.page_text(page, 'title'), self.page_text(page, 'take')
+            if title or not self.topic:
+                self.add_text(slide, MARGIN, title_y, PAGE_W - 2 * MARGIN, title_h,
+                              title, title_size, self.navy, True, spacing=1.0,
+                              emphasis=page.get('title_emphasis'), emphasis_color=self.accent)
+            if take or not self.topic:
+                self.add_take_band(slide, take, take_y, take_h, page.get('take_emphasis'))
+                self.add_rule(slide, MARGIN, 2.165, PAGE_W - 2 * MARGIN, rgb('#D7DEE6'), 0.008)
         for obj in page['objects']:
             self.render_object(slide, obj)
         # Always materialize a notes part; package-level QA otherwise cannot
         # distinguish "no notes" from a malformed/missing relationship.
         slide.notes_slide.notes_text_frame.text = page.get('notes') or ''
-        if page.get('footer', not self.topic):
+        if (not handled) and page.get('footer', not self.topic):
             self.add_rule(slide, MARGIN, FOOTER['rule_y'], PAGE_W - 2 * MARGIN, rgb('#D7DEE6'), 0.01)
             # Footer text is per-deck content; never ship a built-in paper citation.
             footer_text = page.get('footer_text') or self.spec.get('footer_text')

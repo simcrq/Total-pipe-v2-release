@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Non-AI header & footer ("chrome") preset library for Total-pipe PageScene.
+
+Provides restrained, human-authored academic / defense / engineering slide chrome
+presets that avoid typical AI-generated visual clichés (rounded pill section badges,
+heavy boxed takeaway banners on every slide, etc.), while preserving full backwards
+compatibility when ``chrome`` is omitted (``default``).
+
+Usage:
+    python -m agent.chrome_presets list
+    python -m agent.chrome_presets search "答辩 居中"
+    python -m agent.chrome_presets show cn-defense-centered
+    python -m agent.chrome_presets showcase --out builds/chrome-showcase
+"""
+import argparse
+import json
+from pathlib import Path
+
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.util import Inches, Pt
+
+PAGE_W, PAGE_H = 13.333, 7.5
+MARGIN = 0.72
+
+CHROME_CATALOG = [
+    {
+        'id': 'cn-defense-centered',
+        'name': '国内高校答辩居中双线风',
+        'style': 'thesis-defense',
+        'tags': ['答辩', '开题', '居中标题', '双段线', '高校', '非AI', 'defense', 'centered'],
+        'summary': '顶部居中深蓝粗体主标题 + 蓝/灰双段底线，无左上角章标与灰色结论条；页脚极简右下页码与可选左下机构名。',
+        'body_box': [0.72, 0.96, 11.893, 5.98],
+    },
+    {
+        'id': 'cn-defense-nav',
+        'name': '高校/实验室顶部章节导航风',
+        'style': 'lab-seminar',
+        'tags': ['章节导航', '进度条', '实验室', '组会', '答辩', 'topbar', 'navigation'],
+        'summary': '顶部细窄浅灰章节栏高亮当前章节，下方单行左对齐标题与细线；页脚左机构名、右 n/total 页码。',
+        'body_box': [0.72, 1.18, 11.893, 5.76],
+    },
+    {
+        'id': 'academic-minimal',
+        'name': '国际顶会 / Beamer 极简白底风',
+        'style': 'conference-minimal',
+        'tags': ['极简', 'Beamer', '顶会', '白底', '论文报告', 'minimal', 'conference'],
+        'summary': '左上纯文字主标题 + 单条极细底线，右上可选克制灰字章名（无色块），右下极简页码，正文空间最大化。',
+        'body_box': [0.72, 1.06, 11.893, 5.92],
+    },
+    {
+        'id': 'journal-editorial',
+        'name': '顶刊编排风（Nature/Science 感）',
+        'style': 'editorial',
+        'tags': ['期刊', 'Nature', 'Science', '编排', '暗红眉标', 'editorial', 'journal'],
+        'summary': '极细深红/主题色小号眉标 + 粗体主标题 + 全宽深灰细线；页脚左出处/作者、右页码，冷静克制。',
+        'body_box': [0.72, 1.14, 11.893, 5.80],
+    },
+    {
+        'id': 'engineering-logo',
+        'name': '工科 / 企研院机构徽标风',
+        'style': 'engineering',
+        'tags': ['工科', '企研院', '校徽', 'Logo', '项目汇报', 'engineering', 'logo'],
+        'summary': '顶部极细深蓝顶边 + 左主标题 + 右上角机构 Logo 位 + 底部分割线；页脚左课题名、右日期与页码。',
+        'body_box': [0.72, 1.04, 11.893, 5.88],
+    },
+    {
+        'id': 'clean-left-bar',
+        'name': '克制左竖线学术风',
+        'style': 'clean-academic',
+        'tags': ['左竖线', '学术', '简洁', '无胶囊', 'clean', 'left-bar'],
+        'summary': '标题左侧单条细竖线直接引导主标题，去除圆角胶囊与灰色结论带，底部极简细线与页码。',
+        'body_box': [0.72, 1.04, 11.893, 5.88],
+    },
+]
+
+CHROME_BY_ID = {item['id']: item for item in CHROME_CATALOG}
+VALID_CHROME_IDS = ('default', 'none', *CHROME_BY_ID.keys())
+
+
+def resolve_chrome(spec, page):
+    """Return active chrome preset id for a page (page overrides theme; defaults to 'default')."""
+    if isinstance(page, dict) and page.get('chrome'):
+        return str(page['chrome'])
+    theme = spec.get('theme') if isinstance(spec, dict) else None
+    if isinstance(theme, dict) and theme.get('chrome'):
+        return str(theme['chrome'])
+    return 'default'
+
+
+def resolve_chrome_options(spec, page):
+    """Merge theme-level and page-level chrome_options."""
+    opts = {}
+    theme = spec.get('theme') if isinstance(spec, dict) else None
+    if isinstance(theme, dict) and isinstance(theme.get('chrome_options'), dict):
+        opts.update(theme['chrome_options'])
+    if isinstance(page, dict) and isinstance(page.get('chrome_options'), dict):
+        opts.update(page['chrome_options'])
+    return opts
+
+
+def chrome_body_box(spec, page):
+    """Return [x, y, w, h] safe body box for whitespace / QA checks."""
+    cid = resolve_chrome(spec, page)
+    if cid in CHROME_BY_ID:
+        return list(CHROME_BY_ID[cid]['body_box'])
+    if cid == 'none':
+        return [0.40, 0.40, PAGE_W - 0.80, PAGE_H - 0.80]
+    return [0.72, 2.20, 11.893, 4.80]
+
+
+def _rect(slide, x, y, w, h, color_rgb):
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = color_rgb
+    shape.line.fill.background()
+    shape.shadow.inherit = False
+    return shape
+
+
+def _fmt_page_num(page, index, total, opts):
+    num = page.get('page_number', index)
+    fmt = opts.get('page_number_style', 'n/total')
+    if fmt == 'n':
+        return str(num)
+    if fmt == 'none':
+        return ''
+    if isinstance(num, int) and isinstance(total, int) and total < num:
+        return str(num)
+    return f'{num} / {total}'
+
+
+def _draw_footer(renderer, slide, page, index, total, opts, *, show_rule=True, rule_color='#D7DEE6', text_size=10.5):
+    if page.get('footer') is False:
+        return
+    if show_rule:
+        renderer.add_rule(slide, MARGIN, 7.06, PAGE_W - 2 * MARGIN, renderer._rgb(rule_color), 0.010)
+    left_text = page.get('footer_text') or opts.get('footer_left') or ''
+    if left_text:
+        renderer.add_text(slide, MARGIN, 7.13, 8.60, 0.24, str(left_text), text_size,
+                          renderer._rgb(opts.get('footer_color', '#5E7084')), False, align=PP_ALIGN.LEFT)
+    date_text = opts.get('footer_date', '')
+    pnum = _fmt_page_num(page, index, total, opts)
+    right_text = '  |  '.join(part for part in (date_text, pnum) if part)
+    if right_text:
+        renderer.add_text(slide, PAGE_W - MARGIN - 3.00, 7.13, 3.00, 0.24, right_text, text_size,
+                          renderer._rgb(opts.get('footer_color', '#5E7084')), False, align=PP_ALIGN.RIGHT)
+
+
+def render_chrome(renderer, slide, page, index, total):
+    """Render header & footer for a non-default chrome preset. Returns True if handled."""
+    cid = resolve_chrome(renderer.spec, page)
+    if cid == 'default':
+        return False
+    if cid == 'none':
+        return True
+    if cid not in CHROME_BY_ID:
+        raise ValueError(f'Unknown chrome preset: {cid!r}. Valid: {", ".join(VALID_CHROME_IDS)}')
+
+    opts = resolve_chrome_options(renderer.spec, page)
+    title = renderer.page_text(page, 'title')
+    section = page.get('section') or ''
+    title_color = renderer._rgb(opts.get('title_color', '#002060'))
+    line_primary = renderer._rgb(opts.get('line_color', '#0070C0'))
+    line_secondary = renderer._rgb(opts.get('line_secondary', '#BFBFBF'))
+
+    if cid == 'cn-defense-centered':
+        if title:
+            t_size = page.get('title_size', 27.0 if len(title) <= 16 else (24.0 if len(title) <= 22 else 22.0))
+            renderer.add_text(slide, MARGIN, 0.14, PAGE_W - 2 * MARGIN, 0.58,
+                              title, t_size, title_color, True,
+                              align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        # Signature two-segment divider line
+        left_w = (PAGE_W - 2 * MARGIN) * 0.765
+        gap = 0.10
+        right_w = (PAGE_W - 2 * MARGIN) - left_w - gap
+        _rect(slide, MARGIN, 0.80, left_w, 0.024, line_primary)
+        _rect(slide, MARGIN + left_w + gap, 0.80, right_w, 0.024, line_secondary)
+        _draw_footer(renderer, slide, page, index, total, opts, show_rule=opts.get('footer_rule', True))
+        return True
+
+    if cid == 'cn-defense-nav':
+        # Slim top navigation bar highlighting current chapter
+        nav_h = 0.38
+        _rect(slide, 0.0, 0.0, PAGE_W, nav_h, renderer._rgb(opts.get('nav_bg', '#EFF3F8')))
+        _rect(slide, 0.0, nav_h, PAGE_W, 0.012, renderer._rgb('#D4DFEA'))
+        sections = opts.get('sections') or ([section] if section else ['01 背景', '02 方法', '03 结果', '04 总结'])
+        slot_w = (PAGE_W - 2 * MARGIN) / max(1, len(sections))
+        for si, label in enumerate(sections):
+            sx = MARGIN + si * slot_w
+            active = bool(section and (section == label or section in label or label in section))
+            col = title_color if active else renderer._rgb('#6B7C93')
+            renderer.add_text(slide, sx, 0.04, slot_w, 0.30, str(label), 11.5, col, active,
+                              align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+            if active:
+                _rect(slide, sx + slot_w * 0.16, nav_h - 0.036, slot_w * 0.68, 0.036, line_primary)
+        if title:
+            t_size = page.get('title_size', 24.5 if len(title) <= 22 else 22.0)
+            renderer.add_text(slide, MARGIN, 0.48, PAGE_W - 2 * MARGIN, 0.50,
+                              title, t_size, title_color, True,
+                              align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        _rect(slide, MARGIN, 1.04, PAGE_W - 2 * MARGIN, 0.014, renderer._rgb('#CBD7E3'))
+        _draw_footer(renderer, slide, page, index, total, opts, show_rule=True)
+        return True
+
+    if cid == 'academic-minimal':
+        # Ultra-clean Beamer/conference header: pure typography + hairline
+        if title:
+            t_size = page.get('title_size', 25.0 if len(title) <= 22 else 22.5)
+            title_w = (PAGE_W - 2 * MARGIN - 2.60) if section else (PAGE_W - 2 * MARGIN)
+            renderer.add_text(slide, MARGIN, 0.24, title_w, 0.56,
+                              title, t_size, renderer._rgb(opts.get('title_color', '#142735')), True,
+                              align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        if section:
+            renderer.add_text(slide, PAGE_W - MARGIN - 2.50, 0.34, 2.50, 0.34,
+                              section, 11.5, renderer._rgb('#64748B'), False,
+                              align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+        _rect(slide, MARGIN, 0.88, PAGE_W - 2 * MARGIN, 0.012, renderer._rgb(opts.get('line_color', '#1E293B')))
+        _draw_footer(renderer, slide, page, index, total, opts, show_rule=False, text_size=10.5)
+        return True
+
+    if cid == 'journal-editorial':
+        # Editorial kicker + bold title + crisp charcoal rule
+        kicker_col = renderer._rgb(opts.get('kicker_color', '#8B1E24'))
+        if section:
+            renderer.add_text(slide, MARGIN, 0.18, PAGE_W - 2 * MARGIN, 0.24,
+                              section.upper() if section.isascii() else section,
+                              11.0, kicker_col, True, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
+        if title:
+            t_size = page.get('title_size', 24.5 if len(title) <= 22 else 22.0)
+            renderer.add_text(slide, MARGIN, 0.42, PAGE_W - 2 * MARGIN, 0.50,
+                              title, t_size, renderer._rgb(opts.get('title_color', '#111827')), True,
+                              align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        _rect(slide, MARGIN, 0.98, PAGE_W - 2 * MARGIN, 0.018, renderer._rgb('#1F2937'))
+        _draw_footer(renderer, slide, page, index, total, opts, show_rule=True, rule_color='#CBD5E1', text_size=10.0)
+        return True
+
+    if cid == 'engineering-logo':
+        # Top thin brand edge + left title + right logo slot + divider
+        _rect(slide, 0.0, 0.0, PAGE_W, 0.06, title_color)
+        if title:
+            t_size = page.get('title_size', 24.0 if len(title) <= 20 else 21.5)
+            renderer.add_text(slide, MARGIN, 0.20, 8.60, 0.56,
+                              title, t_size, title_color, True,
+                              align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        logo_path = opts.get('logo_right')
+        if logo_path and Path(logo_path).is_file():
+            renderer.add_image(slide, {'path': str(logo_path), 'box': [9.60, 0.16, 3.01, 0.62], 'fit': 'contain'})
+        elif opts.get('org_right'):
+            renderer.add_text(slide, 9.55, 0.24, 3.06, 0.44, str(opts['org_right']), 12.5,
+                              renderer._rgb('#52657A'), True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+        _rect(slide, MARGIN, 0.88, PAGE_W - 2 * MARGIN, 0.020, title_color)
+        _draw_footer(renderer, slide, page, index, total, opts, show_rule=True, rule_color='#CBD7E3')
+        return True
+
+    if cid == 'clean-left-bar':
+        # Restrained vertical bar + title directly beside it (no pill, no gray take band)
+        _rect(slide, MARGIN, 0.24, 0.08, 0.48, line_primary)
+        if title:
+            t_size = page.get('title_size', 25.0 if len(title) <= 22 else 22.5)
+            renderer.add_text(slide, MARGIN + 0.20, 0.20, PAGE_W - 2 * MARGIN - 0.20, 0.56,
+                              title, t_size, title_color, True,
+                              align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        _rect(slide, MARGIN, 0.88, PAGE_W - 2 * MARGIN, 0.014, renderer._rgb('#D7DEE6'))
+        _draw_footer(renderer, slide, page, index, total, opts, show_rule=True)
+        return True
+
+    return False
+
+
+def search_chrome(query, limit=6):
+    tokens = [t.lower() for t in (query or '').split() if t.strip()]
+    if not tokens:
+        return CHROME_CATALOG[:limit]
+    scored = []
+    for item in CHROME_CATALOG:
+        hay = ' '.join([item['id'], item['name'], item['style'], item['summary'], *item['tags']]).lower()
+        score = sum(2 if tok in item['id'].lower() else (1 if tok in hay else 0) for tok in tokens)
+        if score > 0:
+            scored.append((score, item))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]['id']))
+    return [item for _, item in scored[:limit]]
+
+
+def build_showcase_spec(logo_right=None):
+    """Build a 6-slide PageScene spec showcasing all 6 non-AI chrome presets with identical body content."""
+    sample_pages = []
+    sections_nav = ['01 研究背景', '02 文献综述', '03 研究方案', '04 进度与成果']
+    for idx, item in enumerate(CHROME_CATALOG, 1):
+        cid = item['id']
+        bx, by, bw, bh = item['body_box']
+        opts = {
+            'footer_left': '示例大学 · 先进材料实验室  |  学术汇报模板展示',
+            'page_number_style': 'n/total',
+            'sections': sections_nav,
+            'footer_date': '2026-12-01' if cid == 'engineering-logo' else '',
+            'org_right': '示例大学 · 先进材料实验室',
+        }
+        if logo_right and cid == 'engineering-logo':
+            opts['logo_right'] = str(logo_right)
+        sample_pages.append({
+            'id': f'P{idx}',
+            'chrome': cid,
+            'chrome_options': opts,
+            'section': '02 文献综述' if cid != 'journal-editorial' else 'LITERATURE REVIEW · MICROSTRUCTURE',
+            'title': f'{item["name"]}（{cid}）',
+            'footer': True,
+            'notes': f'Chrome preset showcase: {cid}',
+            'objects': [
+                {
+                    'type': 'list',
+                    'box': [bx, by + 0.14, bw, 2.05],
+                    'size': 18.5,
+                    'color': '#002060',
+                    'bullet_style': 'square',
+                    'line_spacing': 1.32,
+                    'space_after': 8,
+                    'items': [
+                        {
+                            'text': f'预设定位：{item["summary"]}',
+                            'bold': True,
+                            'emphasis': [item['name']],
+                            'emphasis_color': '#C00000',
+                        },
+                        {
+                            'text': f'正文安全区：y = {by:.2f} in 起排，可用高度 {bh:.2f} in（告别 AI 感圆角胶囊与灰条挤压）。',
+                            'bold': True,
+                            'emphasis': [f'y = {by:.2f} in', f'{bh:.2f} in'],
+                            'emphasis_color': '#C00000',
+                        },
+                    ],
+                },
+                {
+                    'type': 'shape',
+                    'shape': 'rect',
+                    'box': [bx, by + 2.38, bw * 0.48, bh - 2.60],
+                    'fill': '#F2F6FA',
+                    'stroke': '#CBD7E3',
+                    'stroke_width': 1.0,
+                },
+                {
+                    'type': 'text',
+                    'box': [bx + 0.24, by + 2.58, bw * 0.48 - 0.48, bh - 3.00],
+                    'text': '典型适用场景\n\n• 研究生开题 / 中期 / 毕业答辩\n• 实验室组会与国家重点项目汇报\n• 国际顶会与学术研讨报告',
+                    'size': 16.5,
+                    'color': '#182738',
+                    'line_spacing': 1.30,
+                    'role': 'note',
+                },
+                {
+                    'type': 'chart',
+                    'chart_type': 'column',
+                    'box': [bx + bw * 0.51, by + 2.38, bw * 0.49, bh - 2.60],
+                    'title': '不同退火温度下试样冲击功对比（构造示例 / J）',
+                    'categories': ['740 ℃', '600 ℃', '660 ℃', '680 ℃'],
+                    'series': [{'name': '冲击功', 'values': [14, 86, 163, 40]}],
+                    'legend': False,
+                    'font_size': 16,
+                },
+            ],
+        })
+    return {
+        'schema_version': '0.1',
+        'deck_id': 'totalpipe-chrome-showcase',
+        'provenance': {'mode': 'topic'},
+        'theme': {
+            'font': 'Microsoft YaHei',
+            'ink': '#182738',
+            'navy': '#002060',
+            'accent': '#0070C0',
+            'orange': '#C85A17',
+            'gray': '#52657A',
+            'light': '#F2F6FA',
+        },
+        'pages': sample_pages,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Total-pipe non-AI header/footer chrome preset library')
+    sub = parser.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('list')
+    p_search = sub.add_parser('search')
+    p_search.add_argument('query')
+    p_search.add_argument('--limit', type=int, default=6)
+    p_show = sub.add_parser('show')
+    p_show.add_argument('preset_id')
+    p_showc = sub.add_parser('showcase')
+    p_showc.add_argument('--out', required=True)
+    p_showc.add_argument('--logo', default=None)
+    args = parser.parse_args()
+
+    if args.cmd == 'list':
+        print(json.dumps(CHROME_CATALOG, ensure_ascii=False, indent=2))
+    elif args.cmd == 'search':
+        print(json.dumps(search_chrome(args.query, args.limit), ensure_ascii=False, indent=2))
+    elif args.cmd == 'show':
+        if args.preset_id not in CHROME_BY_ID:
+            raise SystemExit(f'Unknown chrome preset: {args.preset_id}')
+        print(json.dumps(CHROME_BY_ID[args.preset_id], ensure_ascii=False, indent=2))
+    elif args.cmd == 'showcase':
+        out_dir = Path(args.out).resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        spec_path = out_dir / 'chrome_showcase.page_scene.json'
+        pptx_path = out_dir / 'chrome_showcase.pptx'
+        spec = build_showcase_spec(logo_right=args.logo)
+        spec_path.write_text(json.dumps(spec, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        from .page_scene import Renderer
+        renderer = Renderer(spec, spec_path)
+        for i, pg in enumerate(spec['pages'], 1):
+            renderer.render_page(pg, i, len(spec['pages']))
+        renderer.save(pptx_path)
+        print(json.dumps({'spec': str(spec_path), 'pptx': str(pptx_path), 'presets': [p['id'] for p in CHROME_CATALOG]}, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

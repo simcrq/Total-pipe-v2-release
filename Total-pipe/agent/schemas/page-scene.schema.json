@@ -16,7 +16,13 @@
         "accent": {"type": "string"},
         "orange": {"type": "string"},
         "gray": {"type": "string"},
-        "light": {"type": "string"}
+        "light": {"type": "string"},
+        "chrome": {
+          "type": "string",
+          "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar"],
+          "description": "Deck-wide header/footer chrome preset id. Omit or use 'default' for built-in header."
+        },
+        "chrome_options": {"type": "object"}
       }
     },
     "bindings": {
@@ -38,6 +44,11 @@
         "anyOf": [{"required": ["objects"]}, {"required": ["recipe"]}],
         "properties": {
           "id": {"type": "string", "pattern": "\\S"},
+          "chrome": {
+            "type": "string",
+            "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar"]
+          },
+          "chrome_options": {"type": "object"},
           "recipe": {"type": "string"},
           "slots": {"type": "object"},
           "svg_import": {"type": "boolean"},
