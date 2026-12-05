@@ -130,13 +130,37 @@ class Renderer:
         tf.vertical_anchor = MSO_ANCHOR.TOP
         base_size = obj.get('size', 18)
         base_color = rgb(obj.get('color'), '#1B2A3A')
-        bullets = {
-            'dot': ['•', '–', '·', '◦'],
-            'dash': ['–', '·', '◦', '•'],
-            'square': ['▪', '–', '·', '◦'],
-            'arrow': ['➢', '–', '·', '◦'],
-            'none': ['', '', '', ''],
-        }.get(obj.get('bullet_style', 'dot'), ['•', '–', '·', '◦'])
+        # Native PowerPoint bullet gallery presets: (buFont typeface, buChar char)
+        ppt_bullets = {
+            'dot': [('Arial', '•'), ('Arial', '–'), ('Arial', '·'), ('Arial', '◦')],
+            'square': [('Wingdings', 'n'), ('Arial', '–'), ('Arial', '·'), ('Arial', '◦')],
+            'square_sm': [('Wingdings', 'p'), ('Arial', '–'), ('Arial', '·'), ('Arial', '◦')],
+            'diamond': [('Wingdings', 'u'), ('Arial', '–'), ('Arial', '·'), ('Arial', '◦')],
+            'hollow_square': [('Wingdings', 'o'), ('Arial', '–'), ('Arial', '·'), ('Arial', '◦')],
+            'check': [('Wingdings', 'ü'), ('Arial', '–'), ('Arial', '·'), ('Arial', '◦')],
+            'arrow': [('Wingdings', 'Ø'), ('Arial', '–'), ('Arial', '·'), ('Arial', '◦')],
+            'dash': [('Arial', '–'), ('Arial', '·'), ('Arial', '◦'), ('Arial', '•')],
+            'none': [('', ''), ('', ''), ('', ''), ('', '')],
+        }
+        # Native PowerPoint auto-numbering (<a:buAutoNum type="...">)
+        ppt_auto_nums = {
+            'number': 'arabicPeriod',
+            'arabicPeriod': 'arabicPeriod',
+            'number_paren': 'arabicParenR',
+            'arabicParenR': 'arabicParenR',
+            'roman': 'romanUcPeriod',
+            'romanUcPeriod': 'romanUcPeriod',
+            'alpha': 'alphaUcPeriod',
+            'alphaUcPeriod': 'alphaUcPeriod',
+            'alpha_lower': 'alphaLcPeriod',
+            'alphaLcPeriod': 'alphaLcPeriod',
+            'circle_num': 'circleNumWdBlackPlain',
+            'circleNumWdBlackPlain': 'circleNumWdBlackPlain',
+        }
+        style_key = obj.get('bullet_style', 'number' if obj.get('ordered') else 'dot')
+        auto_num_type = ppt_auto_nums.get(style_key)
+        bullets = ppt_bullets.get(style_key, ppt_bullets['dot'])
+        start_at = int(obj.get('list_start', 1) or 1)
         for i, item in enumerate(obj.get('items', [])):
             p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             level = max(0, min(3, int(item.get('level', 0))))
@@ -145,23 +169,38 @@ class Renderer:
             p.line_spacing = item.get('line_spacing', obj.get('line_spacing', 1.3))
             p.space_after = Pt(item.get('space_after', obj.get('space_after', 7)))
             pPr = p._p.get_or_add_pPr()
-            pPr.set('marL', str(int(Inches(0.22 + 0.28 * level))))
-            pPr.set('indent', str(int(-Inches(0.18))))
+            pPr.set('marL', str(int(Inches(0.28 + 0.28 * level))))
+            pPr.set('indent', str(int(-Inches(0.24))))
             for tag in ('a:buNone', 'a:buChar', 'a:buAutoNum', 'a:buClr', 'a:buFont'):
                 for old in pPr.findall(qn(tag)):
                     pPr.remove(old)
             color = rgb(item.get('color'), obj.get('color', '#1B2A3A'))
-            marker = bullets[level]
-            if marker:
+            b_color = rgb(item.get('bullet_color') or obj.get('bullet_color'), str(color))
+            item_style = item.get('bullet_style')
+            item_auto_num = ppt_auto_nums.get(item_style) if item_style else auto_num_type
+            if item_auto_num:
                 buClr = etree.SubElement(pPr, qn('a:buClr'))
                 srgb = etree.SubElement(buClr, qn('a:srgbClr'))
-                srgb.set('val', str(color))
+                srgb.set('val', str(b_color))
                 buFont = etree.SubElement(pPr, qn('a:buFont'))
-                buFont.set('typeface', 'Arial')
-                buChar = etree.SubElement(pPr, qn('a:buChar'))
-                buChar.set('char', marker)
+                buFont.set('typeface', self.font)
+                buAutoNum = etree.SubElement(pPr, qn('a:buAutoNum'))
+                buAutoNum.set('type', item_auto_num)
+                if start_at != 1 and i == 0:
+                    buAutoNum.set('startAt', str(start_at))
             else:
-                etree.SubElement(pPr, qn('a:buNone'))
+                b_pair = ppt_bullets.get(item_style, bullets)[level] if item_style else bullets[level]
+                font_name, marker = b_pair
+                if marker:
+                    buClr = etree.SubElement(pPr, qn('a:buClr'))
+                    srgb = etree.SubElement(buClr, qn('a:srgbClr'))
+                    srgb.set('val', str(b_color))
+                    buFont = etree.SubElement(pPr, qn('a:buFont'))
+                    buFont.set('typeface', font_name)
+                    buChar = etree.SubElement(pPr, qn('a:buChar'))
+                    buChar.set('char', marker)
+                else:
+                    etree.SubElement(pPr, qn('a:buNone'))
             item_text = self.resolve_text(item) if item.get('copy_ref') else item.get('text', '')
             self.add_rich_runs(p, item_text, size, color,
                                bool(item.get('bold', obj.get('bold', False))), False,
@@ -575,7 +614,7 @@ class Renderer:
         if not handled:
             title_y = page.get('title_y', 0.75)
             title_h = page.get('title_h', 0.60)
-            title_size = page.get('title_size', 27.5)
+            title_size = page.get('title_size', 28.0)
             take_y = page.get('take_y', 1.53)
             take_h = page.get('take_h', 0.58)
             if page.get('section'):

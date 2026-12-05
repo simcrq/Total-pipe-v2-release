@@ -86,7 +86,16 @@
                 "line_spacing": {"type": "number"},
                 "bullet": {"type": "boolean"},
                 "items": {"type": "array", "items": {"type": "object"}},
-                "bullet_style": {"enum": ["dot", "dash", "square", "arrow", "none"]},
+                "bullet_style": {
+                  "enum": [
+                    "dot", "dash", "square", "square_sm", "diamond", "hollow_square", "check", "arrow", "none",
+                    "number", "arabicPeriod", "number_paren", "arabicParenR", "roman", "romanUcPeriod",
+                    "alpha", "alphaUcPeriod", "alpha_lower", "alphaLcPeriod", "circle_num", "circleNumWdBlackPlain"
+                  ]
+                },
+                "bullet_color": {"type": "string"},
+                "ordered": {"type": "boolean"},
+                "list_start": {"type": "integer", "minimum": 1},
                 "space_after": {"type": "number"},
                 "children": {"type": "array", "items": {"type": "object"}},
                 "path": {"type": "string"},
