@@ -43,11 +43,33 @@ def check_design(value, slide_count=None):
                 raise ValueError(f'{pid}: {field} must be a string.')
 
 
+def _optional_design_menu():
+    from .chrome_presets import CHROME_CATALOG, LIST_BLOCK_CATALOG
+    return {
+        'note': (
+            '以下为可选参考菜单，完全保留你的自主设计权限：优先按内容逻辑自由构图，'
+            '可按需选用、变体或使用 chrome="none" 完全自定义，无需照搬死模板；'
+            '仅建议避免用大面积浅色填充矩形框包裹短列表。'
+        ),
+        'chrome_presets': [{'id': item['id'], 'name': item['name'], 'summary': item['summary'], 'body_box': item['body_box']}
+                           for item in CHROME_CATALOG] + [{'id': 'none', 'name': '自由无页眉画布', 'summary': '用于封面、封底或完全自主构图页。'}],
+        'open_list_blocks': [{'id': item['id'], 'name': item['name'], 'summary': item['summary']}
+                             for item in LIST_BLOCK_CATALOG],
+        'native_lists': 'type="list" 支持 PowerPoint 原生项目符号（dot/square/square_sm/diamond/hollow_square/check/arrow）与自动编号（number/roman/alpha/circle_num）及 bullet_color、line_spacing（默认 1.3）。',
+    }
+
+
 def prepare_design(work, request):
     from .prompts import example_lookup
 
+    is_pptx = request.get('source_kind') == 'pptx'
+    pptx_info = None
+    if is_pptx:
+        from .pptx_ingest import ingest_pptx
+        pptx_info = ingest_pptx(request['source'], work)
+
     count = request.get('slide_count')
-    target = f'交付 {count} 页。' if count is not None else '根据题目决定页数，最多 40 页。'
+    target = f'交付 {count} 页。' if count is not None else '根据内容逻辑决定页数，最多 40 页。'
     use_deck_ir = request.get('page_mode') == 'deck_ir'
     downstream = (
         '输出 `work/page_design.json`，使用 topic-1.0 协议。后续进入 Deck IR（自动测量排版、原生流程图/架构图/图表/表格/公式编译）；'
@@ -55,15 +77,27 @@ def prepare_design(work, request):
         if use_deck_ir else
         '输出 `work/page_design.json`，使用 topic-1.0 协议。后续 PageScene 可细化文案和视觉实现。'
     )
-    task = f"""# 题目入口的内容策划与页面设计
+    if is_pptx:
+        header_line = '# 已有 PPTX 规范化与重构设计'
+        source_brief = (
+            f"完整读取 `work/page_design_prompt.json`、`{pptx_info['outline_path']}` 及 `{pptx_info['manifest_path']}`。"
+            f"原稿共 {pptx_info['slide_count']} 页、提取无损原图 {pptx_info['total_assets']} 张（位于 `{pptx_info['assets_dir']}`）。"
+            f"可保留关键实景图/显微原图/校徽与真实数据，重组页序、去重提质并自主构图。{target}"
+        )
+    else:
+        header_line = '# 题目入口的内容策划与页面设计'
+        source_brief = (
+            f"完整读取 `work/page_design_prompt.json` 和其中 schema_path 指向的 Schema。"
+            f"从 request.topic 出发，依照用户的语言、场合和 requirements，自行确定论点、受众需要了解的内容及讲解顺序。"
+            f"language 为 auto 时，根据题目及用户要求决定语言。{target}"
+        )
+    task = f"""{header_line}
 
-完整读取 `work/page_design_prompt.json` 和其中 schema_path 指向的 Schema。
-从 request.topic 出发，依照用户的语言、场合和 requirements，自行确定论点、受众需要了解的内容及讲解顺序。
-language 为 auto 时，根据题目及用户要求决定语言。{target}
+{source_brief}
 
 - 为每页写清内容、视觉关系、多区排布和讲解顺序。可写 title、take、notes，正文、图示、对照表与公式构想写进 design。
 - 非封面页优先规划 2–3 个互补视觉区（目标覆盖正文带约 45%–75%），避免单列几句文字或大面积空洞留白。
-- 是否查资料以及如何使用图表、公式、列表和图片，按题目及用户要求决定。页面设计只提交设计 JSON。
+- 自主设计权优先：`optional_design_menu` 中的非 AI 页眉页脚（`chrome`）与无框列表排法仅为可选参考，可按内容自由发挥或使用 `chrome="none"`；仅建议避免用大面积浅色填充矩形框包裹短列表。
 - {TOPIC_EXAMPLES}
 - {downstream}
 """
@@ -81,10 +115,13 @@ language 为 auto 时，根据题目及用户要求决定语言。{target}
         'request': prompt_request(request),
         'schema_path': str(SCHEMA),
         'example_lookup': lookup,
+        'optional_design_menu': _optional_design_menu(),
         'shape': {'schema_version': DESIGN_VERSION, 'deck_id': '<string>',
                   'pages': [{'id': 'P1', 'title': '<optional title>', 'take': '<optional lead>',
                              'design': '<content, visual relationships and walkthrough>'}]},
     }
+    if pptx_info is not None:
+        payload['source_pptx'] = pptx_info
     if use_deck_ir:
         from . import COMPONENT
         payload['syntax_reference_path'] = str(COMPONENT/'docs/deck-ir-syntax-reference.md')
@@ -154,15 +191,24 @@ def prepare_scene(work, request):
 
     design = read(work/'page_design.json')
     prompt_path, task_path = work/'page_scene_prompt.json', work/'page_scene_task.md'
-    write(prompt_path, {
+    payload = {
         'request': prompt_request(request),
         'schema_path': str(SCENE_SCHEMA),
         'page_design': design,
         'copy_bindings': copy_bindings(design),
         'recipes': capabilities(),
         'example_lookup': _scene_example_lookup(design, request),
+        'optional_design_menu': _optional_design_menu(),
         'page_size': {'width': 13.333, 'height': 7.5, 'unit': 'inches'},
-    })
+    }
+    manifest = work/'source_pptx_manifest.json'
+    if request.get('source_kind') == 'pptx' and manifest.is_file():
+        payload['source_pptx'] = {
+            'manifest_path': str(manifest),
+            'outline_path': str(work/'source_pptx_outline.md'),
+            'assets_dir': str(work/'source_assets'),
+        }
+    write(prompt_path, payload)
     task_path.write_text("""# 题目入口的 PageScene 实现
 
 完整读取 `work/page_scene_prompt.json` 和其中 schema_path 指向的 Schema。

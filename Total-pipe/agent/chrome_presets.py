@@ -172,9 +172,9 @@ def build_open_list_block(preset_id, box, *, title='', items=None, pairs=None, l
             {'type': 'text', 'box': [bx, by + 0.14, w / 2 - 0.14, 0.36], 'text': lc.get('title', ''), 'size': 17, 'bold': True, 'color': '#8B1E24', 'role': 'label'},
             {'type': 'text', 'box': [bx + w / 2 + 0.16, by + 0.14, w / 2 - 0.16, 0.36], 'text': rc.get('title', ''), 'size': 17, 'bold': True, 'color': '#0070C0', 'role': 'label'},
             {'type': 'shape', 'shape': 'rect', 'box': [bx + w / 2, by + 0.14, 0.012, h - 0.24], 'fill': '#CBD5E1'},
-            {'type': 'list', 'box': [bx, by + 0.62, w / 2 - 0.14, h - 0.68], 'size': 17, 'color': '#182738',
+            {'type': 'list', 'box': [bx, by + 0.62, w / 2 - 0.14, h - 0.68], 'size': 18, 'color': '#182738',
              'bullet_style': 'hollow_square', 'bullet_color': '#8B1E24', 'line_spacing': 1.3, 'space_after': 14, 'items': lc.get('items', [])},
-            {'type': 'list', 'box': [bx + w / 2 + 0.16, by + 0.62, w / 2 - 0.16, h - 0.68], 'size': 17, 'color': '#182738',
+            {'type': 'list', 'box': [bx + w / 2 + 0.16, by + 0.62, w / 2 - 0.16, h - 0.68], 'size': 18, 'color': '#182738',
              'bullet_style': 'check', 'bullet_color': '#0070C0', 'line_spacing': 1.3, 'space_after': 14, 'items': rc.get('items', [])},
         ])
     elif preset_id == 'vertical-stepper':
@@ -201,7 +201,7 @@ def build_open_list_block(preset_id, box, *, title='', items=None, pairs=None, l
         objs.extend([
             {'type': 'text', 'box': [bx, by + 0.02, w, 0.72], 'text': lead or title, 'size': 18.5, 'bold': True, 'color': '#002060', 'line_spacing': 1.25, 'role': 'body'},
             {'type': 'shape', 'shape': 'rect', 'box': [bx, by + 0.84, w, 0.016], 'fill': '#0070C0'},
-            {'type': 'list', 'box': [bx, by + 1.02, w, h - 1.08], 'size': 17.5, 'color': '#182738',
+            {'type': 'list', 'box': [bx, by + 1.02, w, h - 1.08], 'size': 18, 'color': '#182738',
              'bullet_style': 'arrow', 'bullet_color': '#0070C0', 'line_spacing': 1.3, 'space_after': 14, 'items': items or []},
         ])
     return objs

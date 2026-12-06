@@ -346,7 +346,7 @@ def bind(value, work, request=None, source_dir=None, *, allow_partial=False):
     the canonical scene is written to ``work/page_scene.json`` by the caller.
     """
     work = Path(work)
-    if (request or {}).get('source_kind') == 'topic':
+    if (request or {}).get('source_kind') in ('topic', 'pptx'):
         return _bind_topic_scene(value, work, request, source_dir, allow_partial)
 
     from .adapters import load_design, Failure

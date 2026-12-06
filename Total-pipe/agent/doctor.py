@@ -29,7 +29,7 @@ def doctor(deep=False, source_kind=None, page_mode=None):
     if source_kind is not None and source_kind not in SOURCE_KINDS:
         raise ValueError('Unsupported source_kind')
     page_mode = resolve_page_mode(page_mode, source_kind)
-    topic = source_kind == 'topic'
+    topic = source_kind in ('topic', 'pptx')
     checks = []
     def add(key, ok, detail, remedy, optional=False, skipped=False):
         checks.append({'id': key, 'status': 'SKIP' if skipped else 'PASS' if ok else 'WARNING' if optional else 'FAIL',
@@ -167,7 +167,7 @@ def doctor(deep=False, source_kind=None, page_mode=None):
     add('powerpoint.preview', pdf and preview, 'PowerPoint PDF page preview dependencies available.' if pdf and preview else
         'PDF page preview dependency missing.', 'Install the declared pdfplumber dependencies, including pypdfium2.', optional=True)
     needs = {'build'}
-    if source_kind not in ('deck_ir', 'topic'):
+    if source_kind not in ('deck_ir', 'topic', 'pptx'):
         needs.add('rpa')
         if source_kind != 'workflow':
             needs.add('evidence')

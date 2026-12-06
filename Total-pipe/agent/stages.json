@@ -112,7 +112,8 @@
         "pdf",
         "markdown",
         "workflow",
-        "topic"
+        "topic",
+        "pptx"
       ],
       "prepare": "page_design",
       "instructions_ref": "page_design",
@@ -140,7 +141,8 @@
         "pdf",
         "markdown",
         "workflow",
-        "topic"
+        "topic",
+        "pptx"
       ],
       "prepare": "page_scene",
       "skip_if": "deck_ir_mode",

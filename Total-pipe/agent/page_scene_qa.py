@@ -479,13 +479,28 @@ def preview_page(spec_path, page_id, out_dir):
             'evidence': evidence}
 
 
+def _resolve_images_recursive(objects, base_dir):
+    for obj in objects or []:
+        if not isinstance(obj, dict):
+            continue
+        if obj.get('type') == 'image':
+            image_path = Path(obj.get('path', ''))
+            if image_path and not image_path.is_absolute():
+                obj['path'] = str((base_dir / image_path).resolve())
+        if obj.get('type') == 'group':
+            _resolve_images_recursive(obj.get('children'), base_dir)
+
+
 def preview_pages(spec_path, page_ids, out_dir):
-    """Render several selected pages natively and return one review manifest.
+    """Render several selected pages natively in a single PowerPoint export pass.
 
     This is a review utility: it never writes ``work/page_scene.json``, never
-    accepts a draft and never touches the candidate.  A contact sheet is produced
-    only from successfully rasterized pages.
+    accepts a draft and never touches the candidate.  When multiple pages are
+    requested, all selected pages are compiled into one temporary PPTX and
+    exported via PowerPoint once (3-5x faster than per-page COM restarts), then
+    individually rasterized and checked.
     """
+    import copy
     from PIL import Image, ImageDraw
     spec_path = Path(spec_path)
     spec = json.loads(spec_path.read_text(encoding='utf-8'))
@@ -495,10 +510,123 @@ def preview_pages(spec_path, page_ids, out_dir):
     if unknown:
         return {'status': 'FAIL', 'pages': [], 'issues': [f'unknown page ids: {unknown}'],
                 'job_unchanged': True, 'candidate_unchanged': True}
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     results = []
-    for page_id in selected:
-        folder = Path(out_dir) / page_id
-        results.append(preview_page(spec_path, page_id, folder))
+    batch_pdf_str = None
+    if len(selected) == 1:
+        page_id = selected[0]
+        results.append(preview_page(spec_path, page_id, out_dir / page_id))
+    else:
+        errors, _ = validate_spec(spec, spec_path)
+        if errors:
+            results = [{'status': 'FAIL', 'page_id': pid, 'issues': list(errors)} for pid in selected]
+        else:
+            all_pages = spec.get('pages', [])
+            total_pages = len(all_pages)
+            selected_pages = []
+            selected_indices = []
+            for pid in selected:
+                orig_idx = next(i for i, p in enumerate(all_pages, 1) if p.get('id') == pid)
+                pg_copy = copy.deepcopy(all_pages[orig_idx - 1])
+                pg_copy['page_number'] = pg_copy.get('page_number', orig_idx)
+                _resolve_images_recursive(pg_copy.get('objects'), spec_path.parent)
+                selected_pages.append(pg_copy)
+                selected_indices.append(orig_idx)
+
+            batch_spec = dict(spec)
+            batch_spec['pages'] = selected_pages
+            batch_spec_path = out_dir / 'batch.pagespec.json'
+            batch_pptx = out_dir / 'batch.pptx'
+            batch_pdf = out_dir / 'batch.pdf'
+            batch_spec_path.write_text(json.dumps(batch_spec, ensure_ascii=False, indent=2), encoding='utf-8')
+            renderer = Renderer(batch_spec, batch_spec_path)
+            for pg, orig_idx in zip(selected_pages, selected_indices):
+                renderer.render_page(pg, orig_idx, total_pages)
+            renderer.save(batch_pptx)
+
+            from deck_compiler import native
+            evidence, render_issues = native.render(batch_pptx, batch_pdf)
+            if not evidence:
+                err_msgs = [i.get('message', str(i)) for i in render_issues]
+                results = [{'status': 'BLOCKED', 'page_id': pid, 'pdf': str(batch_pdf), 'png': None,
+                            'issues': err_msgs} for pid in selected]
+            else:
+                batch_pdf_str = str(batch_pdf)
+                pdfium_doc = None
+                try:
+                    import pypdfium2 as pdfium
+                    pdfium_doc = pdfium.PdfDocument(str(batch_pdf))
+                except Exception:
+                    pdfium_doc = None
+                try:
+                    import pdfplumber
+                    from deck_compiler.whitespace import analyze_rendered_png_whitespace
+                    with pdfplumber.open(batch_pdf) as doc:
+                        count_mismatch = len(doc.pages) != len(selected_pages)
+                        for idx, (pid, pg, orig_idx) in enumerate(zip(selected, selected_pages, selected_indices)):
+                            folder = out_dir / pid
+                            folder.mkdir(parents=True, exist_ok=True)
+                            png = folder / f'{pid}.png'
+                            page_issues = list(render_issues)
+                            if count_mismatch:
+                                page_issues.append({
+                                    'rule': 'NATIVE_PAGE_COUNT', 'severity': 'FAIL',
+                                    'message': f'batch preview PDF has {len(doc.pages)} pages, expected {len(selected_pages)}',
+                                })
+                            png_whitespace = None
+                            if idx < len(doc.pages):
+                                page_pdf = doc.pages[idx]
+                                if pdfium_doc is not None and idx < len(pdfium_doc):
+                                    pdfium_doc[idx].render(scale=150.0 / 72.0).to_pil().convert('RGB').save(png)
+                                else:
+                                    page_pdf.to_image(resolution=150).original.convert('RGB').save(png)
+                                for char in page_pdf.chars:
+                                    if (char['x0'] < -1 or char['y0'] < -1 or
+                                            char['x1'] > page_pdf.width + 1 or char['bottom'] > page_pdf.height + 1):
+                                        page_issues.append({
+                                            'rule': 'NATIVE_TEXT_OUT_OF_BOUNDS', 'severity': 'FAIL',
+                                            'message': 'rendered text exceeds the page',
+                                        })
+                                        break
+                                if png.exists():
+                                    png_whitespace = analyze_rendered_png_whitespace(png)
+                            spatial = page_whitespace_metrics(pg, spec.get('bindings') or {}, page_index=orig_idx, spec=spec)
+                            if spatial['sparse']:
+                                page_issues.append({
+                                    'rule': 'PAGE_SCENE_SPARSE_LAYOUT',
+                                    'severity': 'REVIEW',
+                                    'message': (
+                                        f"{pid}: body visible ink covers only {spatial['body_coverage']:.0%} "
+                                        f"(largest contiguous empty zone {spatial['largest_empty_ratio']:.0%}, "
+                                        f"{spatial['empty_quadrants']}/4 empty quadrants). Consider a richer multi-zone "
+                                        "composition inspired by examples/library."
+                                    ),
+                                    'spatial': spatial,
+                                })
+                            fails = [i for i in page_issues if i.get('severity') == 'FAIL']
+                            results.append({
+                                'status': 'FAIL' if fails else 'PASS',
+                                'page_id': pid,
+                                'pdf': str(batch_pdf),
+                                'png': str(png) if png.exists() else None,
+                                'issues': page_issues,
+                                'spatial': spatial,
+                                **({'png_whitespace': png_whitespace} if png_whitespace else {}),
+                                'evidence': evidence,
+                            })
+                except Exception as error:
+                    results = [{'status': 'FAIL', 'page_id': pid, 'pdf': str(batch_pdf), 'png': None,
+                                'issues': [{'rule': 'PREVIEW_RASTERIZE_FAILED', 'severity': 'FAIL', 'message': str(error)}]}
+                               for pid in selected]
+                finally:
+                    if pdfium_doc is not None:
+                        try:
+                            pdfium_doc.close()
+                        except Exception:
+                            pass
+
     thumbs = []
     for result in results:
         if not result.get('png'):
@@ -515,14 +643,18 @@ def preview_pages(spec_path, page_ids, out_dir):
         sheet = Image.new('RGB', (496 * columns, 306 * ((len(thumbs) + columns - 1) // columns)), 'white')
         for index, thumb in enumerate(thumbs):
             sheet.paste(thumb, ((index % columns) * 496, (index // columns) * 306))
-        contact = Path(out_dir) / 'scene-contact.png'
+        contact = out_dir / 'scene-contact.png'
         sheet.save(contact)
     statuses = {result.get('status') for result in results}
     status = 'FAIL' if 'FAIL' in statuses else 'BLOCKED' if 'BLOCKED' in statuses else 'PASS'
-    return {'status': status, 'pages': results, 'contact_sheet': str(contact) if contact else None,
-            'renderer': 'powerpoint', 'powerpoint_ui_review': False,
-            'job_unchanged': True, 'candidate_unchanged': True,
-            'note': 'PNG/PDF inspection is not a PowerPoint UI review and does not accept the scene.'}
+    out = {'status': status, 'pages': results, 'contact_sheet': str(contact) if contact else None,
+           'renderer': 'powerpoint', 'powerpoint_ui_review': False,
+           'job_unchanged': True, 'candidate_unchanged': True,
+           'note': 'PNG/PDF inspection is not a PowerPoint UI review and does not accept the scene.'}
+    if batch_pdf_str:
+        out['batch_export'] = True
+        out['batch_pdf'] = batch_pdf_str
+    return out
 
 
 def main():

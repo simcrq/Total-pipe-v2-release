@@ -4,7 +4,7 @@ import re
 
 PRESENTATION_TYPES = ('group_meeting', 'journal_club', 'proposal', 'progress_report',
                       'defense', 'paper_presentation', 'custom')
-SOURCE_KINDS = ('pdf', 'markdown', 'workflow', 'deck_ir', 'topic')
+SOURCE_KINDS = ('pdf', 'markdown', 'workflow', 'deck_ir', 'topic', 'pptx')
 PAGE_MODES = ('deck_ir', 'page_scene')
 _ALIASES = {
     'group meeting': 'group_meeting', 'lab meeting': 'group_meeting',
@@ -75,7 +75,7 @@ def slide_count(value):
 
 def resolve_page_mode(value, source_kind):
     if value is None:
-        return 'page_scene' if source_kind == 'topic' else 'deck_ir'
+        return 'page_scene' if source_kind in ('topic', 'pptx') else 'deck_ir'
     if value not in PAGE_MODES:
         raise ValueError('page_mode must be deck_ir or page_scene')
     return value
@@ -88,4 +88,6 @@ def prompt_request(request):
              if key != 'presentation_context' or request.get(key)}
     if request.get('source_kind') == 'topic':
         brief['topic'] = request['source']
+    elif request.get('source_kind') == 'pptx':
+        brief['source_pptx'] = request['source']
     return brief

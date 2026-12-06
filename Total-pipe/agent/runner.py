@@ -100,7 +100,7 @@ def prepare_next(job, stage):
 def envelope(job, stage, failure=None, detail='summary', upstream=None):
     out = Path(job['request']['out_dir'])
     work = out/'work'
-    topic = job['request']['source_kind'] == 'topic'
+    topic = job['request']['source_kind'] in ('topic', 'pptx')
     sid, kind = stage['id'], stage['kind']
     action = {'type': 'none', 'reason': 'ADVANCE_REQUIRED', 'tool': 'totalpipe_advance'}
     status = 'running'
@@ -331,7 +331,7 @@ def start(source, out_dir, language=None, presentation_type=None, source_kind='a
         if not source.is_file():
             return error_envelope(JobError('SOURCE_NOT_FOUND', 'Source must be an existing file.', 'Provide its absolute path.'))
     if source_kind == 'auto':
-        source_kind = {'.pdf': 'pdf', '.md': 'markdown'}.get(source.suffix.lower())
+        source_kind = {'.pdf': 'pdf', '.md': 'markdown', '.pptx': 'pptx'}.get(source.suffix.lower())
         if source.suffix.lower() == '.json':
             try:
                 value = read(source)
@@ -342,6 +342,11 @@ def start(source, out_dir, language=None, presentation_type=None, source_kind='a
             source_kind = 'deck_ir' if value.get('schema_version') == '2.0' else 'workflow'
     if source_kind not in SOURCE_KINDS:
         raise ValueError('Unsupported source_kind')
+    if source_kind == 'pptx':
+        if language is None:
+            language = 'auto'
+        if presentation_type is None:
+            presentation_type = 'custom'
     if not isinstance(language, str) or not language.strip():
         raise ValueError('language and presentation_type are required')
     original_type = presentation_type.strip() if isinstance(presentation_type, str) else presentation_type
@@ -464,7 +469,7 @@ def _accept(job, stage, upstream, kind, path):
             workflow = read(work/'evidence_pointer.json')['workflow']
             a.check_story(read(work/'story_prompt.json'), value, read(workflow))
         elif kind == 'page_design':
-            if job['request']['source_kind'] == 'topic':
+            if job['request']['source_kind'] in ('topic', 'pptx'):
                 from .topic import check_design
                 try:
                     check_design(value, job['request'].get('slide_count'))
@@ -951,7 +956,7 @@ def advance(job_id, artifact_kind=None, artifact_path=None, inputs=None, replan_
         with locked(out):
             _, job = locate(job_id)
             stage, upstream = current(job)
-            topic = job['request']['source_kind'] == 'topic'
+            topic = job['request']['source_kind'] in ('topic', 'pptx')
             if figure_crop is not None:
                 if preflight or any(v is not None for v in (artifact_kind, artifact_path, inputs, replan_from,
                                                             acknowledge, native, preview, scene_preview, evidence_query)):
