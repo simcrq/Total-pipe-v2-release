@@ -156,6 +156,8 @@ class Renderer:
             'alphaLcPeriod': 'alphaLcPeriod',
             'circle_num': 'circleNumWdBlackPlain',
             'circleNumWdBlackPlain': 'circleNumWdBlackPlain',
+            'circle_num_outline': 'circleNumDbPlain',
+            'circleNumDbPlain': 'circleNumDbPlain',
         }
         style_key = obj.get('bullet_style', 'number' if obj.get('ordered') else 'dot')
         auto_num_type = ppt_auto_nums.get(style_key)

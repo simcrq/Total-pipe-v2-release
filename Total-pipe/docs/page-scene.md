@@ -103,8 +103,9 @@ recipe 的标签、图注和默认文字也须来自本页批准文案；recipe 
 PageScene 0.1 当前支持：
 
 - `text`：标题/正文/标签/图注/注释，支持 `copy_ref`、`emphasis`。`V_OUT`、`V_G` 等直接写作原生 OMML 行内公式，正文也支持 `$...$` 和 `\(...\)`。列表、带文字的形状和表格单元格同样识别裸写下标。见 [行内公式](inline-math.md)；
-- `list`：**多级无序列表**，0–3 级、`bullet_style=dot|dash|square|arrow|none`、
-  逐项字号/粗细/颜色、行内公式、原生段落；
+- `list`：**多级原生列表**，0–3 级、原生项目符号（`dot|dash|square|square_sm|diamond|hollow_square|check|arrow|none`）与自动编号（`number|number_paren|roman|alpha|alpha_lower|circle_num|circle_num_outline`）、
+  逐项字号（`>= 16 pt`）/粗细/颜色、`bullet_color`、行内公式、原生段落；
+- `chrome` / `open_list_blocks` / `logic_layout_guide`（`agent/chrome_presets.py`）：提供 8 套非 AI 页眉页脚预设（含 `cn-defense-centered`、`cn-defense-nav`、`academic-minimal`、`journal-editorial`、`engineering-logo`、`clean-left-bar`、`cn-lab-crimson`、`cn-journal-club`）、14 条按叙事逻辑选版型规则与 22 套学术图文/列表积木（含 `macro-logic-chain`、`process-step-spec`、`crimson-tag-stack`、`toc-dotted-agenda`、`verification-chain`、`paper-meta-brief`、`dashed-badge-groups`、`taxonomy-branch-list`、`three-col-flow`、`three-col-method`、`top-bottom-compare`、`text-left-annotated-stack`、`banner-schematic-spec-inset`、`banner-flow-figure-steps`、`question-panels-mechanism` 等），可通过 `python -m agent.chrome_presets list|blocks|logic|showcase` 查询与生成展示稿；
 - `group`：**嵌套容器**，子对象 box 相对 group，递归渲染；
 - `image`：论文图/参考图，保持比例，支持 contain/cover；
 - `shape` / `line`：矩形、圆角、椭圆、箭头、连接线；

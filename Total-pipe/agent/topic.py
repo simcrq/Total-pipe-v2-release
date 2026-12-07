@@ -44,18 +44,19 @@ def check_design(value, slide_count=None):
 
 
 def _optional_design_menu():
-    from .chrome_presets import CHROME_CATALOG, LIST_BLOCK_CATALOG
+    from .chrome_presets import CHROME_CATALOG, LIST_BLOCK_CATALOG, LOGIC_LAYOUT_CATALOG
     return {
         'note': (
-            '以下为可选参考菜单，完全保留你的自主设计权限：优先按内容逻辑自由构图，'
-            '可按需选用、变体或使用 chrome="none" 完全自定义，无需照搬死模板；'
-            '仅建议避免用大面积浅色填充矩形框包裹短列表。'
+            '以下为可选参考菜单，完全保留你的自主设计权限：优先按每一页的逻辑关系'
+            '（目录/文章全貌/单篇速览/工艺步骤/问题递进/实验闭环/分组归类/树状分类/三栏流程/上下对照）选择对应版型，'
+            '可按需选用、变体或使用 chrome="none" 完全自定义。'
         ),
         'chrome_presets': [{'id': item['id'], 'name': item['name'], 'summary': item['summary'], 'body_box': item['body_box']}
                            for item in CHROME_CATALOG] + [{'id': 'none', 'name': '自由无页眉画布', 'summary': '用于封面、封底或完全自主构图页。'}],
+        'logic_layout_guide': LOGIC_LAYOUT_CATALOG,
         'open_list_blocks': [{'id': item['id'], 'name': item['name'], 'summary': item['summary']}
                              for item in LIST_BLOCK_CATALOG],
-        'native_lists': 'type="list" 支持 PowerPoint 原生项目符号（dot/square/square_sm/diamond/hollow_square/check/arrow）与自动编号（number/roman/alpha/circle_num）及 bullet_color、line_spacing（默认 1.3）。',
+        'native_lists': 'type="list" 支持 PowerPoint 原生项目符号（dot/square/square_sm/diamond/hollow_square/check/arrow）与自动编号（number/roman/alpha/circle_num/circle_num_outline）及 bullet_color、line_spacing（默认 1.3）。',
     }
 
 

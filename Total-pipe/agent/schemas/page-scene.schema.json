@@ -19,7 +19,7 @@
         "light": {"type": "string"},
         "chrome": {
           "type": "string",
-          "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar"],
+          "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar", "cn-lab-crimson", "cn-journal-club"],
           "description": "Deck-wide header/footer chrome preset id. Omit or use 'default' for built-in header."
         },
         "chrome_options": {"type": "object"}
@@ -46,9 +46,11 @@
           "id": {"type": "string", "pattern": "\\S"},
           "chrome": {
             "type": "string",
-            "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar"]
+            "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar", "cn-lab-crimson", "cn-journal-club"]
           },
           "chrome_options": {"type": "object"},
+          "title_align": {"type": "string", "enum": ["left", "center", "right"]},
+          "citation": {"type": "string"},
           "recipe": {"type": "string"},
           "slots": {"type": "object"},
           "svg_import": {"type": "boolean"},
@@ -90,7 +92,8 @@
                   "enum": [
                     "dot", "dash", "square", "square_sm", "diamond", "hollow_square", "check", "arrow", "none",
                     "number", "arabicPeriod", "number_paren", "arabicParenR", "roman", "romanUcPeriod",
-                    "alpha", "alphaUcPeriod", "alpha_lower", "alphaLcPeriod", "circle_num", "circleNumWdBlackPlain"
+                    "alpha", "alphaUcPeriod", "alpha_lower", "alphaLcPeriod",
+                    "circle_num", "circleNumWdBlackPlain", "circle_num_outline", "circleNumDbPlain"
                   ]
                 },
                 "bullet_color": {"type": "string"},
