@@ -188,6 +188,60 @@ class PageSceneTests(unittest.TestCase):
             self.assertEqual(result['status'], 'FAIL')
             self.assertTrue(any('unresolved copy_ref' in e for e in result['errors']))
 
+    def test_list_font_floor_is_16pt(self):
+        ok_objects = [
+            {'type': 'list', 'role': 'body', 'box': [0.8, 2.0, 6.0, 2.0], 'size': 16, 'items': [
+                {'text': '十六磅列表项一', 'size': 16},
+                {'text': '十六磅列表项二'},
+            ]},
+        ]
+        bad_objects = [
+            {'type': 'list', 'role': 'body', 'box': [0.8, 2.0, 6.0, 2.0], 'size': 16, 'items': [
+                {'text': '过小列表项', 'size': 15.5},
+            ]},
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/'scene.json'
+            path.write_text(json.dumps(spec(ok_objects), ensure_ascii=False), encoding='utf-8')
+            self.assertEqual(check_file(path)['status'], 'PASS')
+
+            path.write_text(json.dumps(spec(bad_objects), ensure_ascii=False), encoding='utf-8')
+            result = check_file(path)
+            self.assertEqual(result['status'], 'FAIL')
+            self.assertTrue(any('list item below 16.0 pt' in e for e in result['errors']), result['errors'])
+
+    def test_long_label_over_30_chars_promoted_to_body(self):
+        short_label = [
+            {'type': 'text', 'role': 'label', 'box': [0.8, 2.0, 5.0, 0.5], 'text': '短标签二十字以内完全合法', 'size': 12},
+        ]
+        long_text = '这是一段明显超过三十个字符的长正文却被错误标记为label用来逃避正文与列表字号检查'
+        long_small_label = [
+            {'type': 'text', 'role': 'label', 'box': [0.8, 2.0, 8.0, 1.0], 'text': long_text, 'size': 13},
+        ]
+        long_body_sized_label = [
+            {'type': 'text', 'role': 'label', 'box': [0.8, 2.0, 8.0, 1.0], 'text': long_text, 'size': 18},
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/'scene.json'
+            path.write_text(json.dumps(spec(short_label), ensure_ascii=False), encoding='utf-8')
+            self.assertEqual(check_file(path)['status'], 'PASS')
+
+            path.write_text(json.dumps(spec(long_small_label), ensure_ascii=False), encoding='utf-8')
+            result = check_file(path)
+            self.assertEqual(result['status'], 'FAIL')
+            self.assertTrue(any('promoted to body' in e for e in result['errors']), result['errors'])
+
+            path.write_text(json.dumps(spec(long_body_sized_label), ensure_ascii=False), encoding='utf-8')
+            result_ok = check_file(path)
+            self.assertEqual(result_ok['status'], 'PASS', result_ok)
+            _, metrics = validate_spec(spec(long_body_sized_label), path)
+            self.assertEqual(metrics[0]['body_chars'], len(long_text))
+
+            svg_spec = spec(long_small_label)
+            svg_spec['pages'][0]['svg_import'] = True
+            path.write_text(json.dumps(svg_spec, ensure_ascii=False), encoding='utf-8')
+            self.assertEqual(check_file(path)['status'], 'PASS')
+
 
 if __name__ == '__main__':
     unittest.main()

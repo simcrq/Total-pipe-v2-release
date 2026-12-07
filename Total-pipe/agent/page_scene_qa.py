@@ -18,7 +18,9 @@ from .page_scene import Renderer, is_topic_scene
 
 PAGE_W, PAGE_H = 13.333, 7.5
 BODY_FLOOR = 18.0
+LIST_FLOOR = 16.0
 LABEL_FLOOR = 11.0
+LABEL_MAX_CHARS = 30
 CAPTION_FLOOR = 8.5
 SCHEMA = Path(__file__).with_name('schemas')/'page-scene.schema.json'
 
@@ -68,6 +70,18 @@ def _resolve_item(item, bindings):
     if item.get('copy_ref'):
         return bindings.get(item['copy_ref'])
     return item.get('text', '')
+
+
+def _is_promoted_long_label(obj, bindings, *, svg_import=False):
+    if svg_import or obj.get('type') != 'text' or obj.get('role', 'body') != 'label':
+        return False
+    return len((_resolve_item(obj, bindings) or '').strip()) > LABEL_MAX_CHARS
+
+
+def _effective_role(obj, bindings, *, svg_import=False):
+    if _is_promoted_long_label(obj, bindings, svg_import=svg_import):
+        return 'body'
+    return obj.get('role', 'body')
 
 
 def page_whitespace_metrics(page, bindings=None, *, page_index=None, spec=None):
@@ -160,7 +174,12 @@ def validate_spec(spec, spec_path):
         object_limit = 80 if page.get('svg_import') else 14
         if not topic and len(objects) > object_limit:
             errors.append('%s: %d objects (max %d)' % (pid, len(objects), object_limit))
-        body_texts = [o for o in objects if o.get('type') in ('text', 'list') and o.get('role', 'body') == 'body']
+        svg_import = bool(page.get('svg_import'))
+        body_texts = [
+            o for o in objects
+            if o.get('type') in ('text', 'list')
+            and _effective_role(o, bindings, svg_import=svg_import) == 'body'
+        ]
         if not topic and len(body_texts) > 4:
             errors.append('%s: %d body text blocks (max 4)' % (pid, len(body_texts)))
         body_chars = 0
@@ -188,18 +207,32 @@ def validate_spec(spec, spec_path):
             if typ != 'line' and (x < -0.01 or y < -0.01 or x + w > PAGE_W + 0.01 or y + h > PAGE_H + 0.01):
                 errors.append('%s/%s: box outside page' % (pid, obj.get('id', oi)))
             if typ in ('text', 'list'):
-                role = obj.get('role', 'body')
-                floor = {'body': BODY_FLOOR, 'label': LABEL_FLOOR, 'caption': CAPTION_FLOOR}.get(role, 10.0)
-                if obj.get('size', 18 if role == 'body' else 12) + 0.01 < floor:
-                    errors.append('%s/%s: %s text below %.1f pt' % (pid, obj.get('id', oi), role, floor))
+                raw_role = obj.get('role', 'body')
+                promoted = _is_promoted_long_label(obj, bindings, svg_import=svg_import)
+                role = 'body' if promoted else raw_role
                 if typ == 'list':
+                    if 'size' in obj and obj['size'] + 0.01 < LIST_FLOOR:
+                        errors.append('%s/%s: list text below %.1f pt' % (pid, obj.get('id', oi), LIST_FLOOR))
                     for item in obj.get('items') or []:
                         isize = item.get('size', obj.get('size', 18))
-                        if isize + 0.01 < BODY_FLOOR:
-                            errors.append('%s/%s: list item below %.1f pt' % (pid, obj.get('id', oi), BODY_FLOOR))
+                        if isize + 0.01 < LIST_FLOOR:
+                            errors.append('%s/%s: list item below %.1f pt' % (pid, obj.get('id', oi), LIST_FLOOR))
                         ref = item.get('copy_ref')
                         if ref and ref not in bindings:
                             errors.append('%s/%s: unresolved item copy_ref %s' % (pid, obj.get('id', oi), ref))
+                else:
+                    floor = {'body': BODY_FLOOR, 'label': LABEL_FLOOR, 'caption': CAPTION_FLOOR}.get(role, 10.0)
+                    size_val = obj.get('size', 18 if raw_role == 'body' else 12)
+                    if size_val + 0.01 < floor:
+                        if promoted:
+                            nchars = len((_resolve_item(obj, bindings) or '').strip())
+                            errors.append(
+                                "%s/%s: label text has %d chars (>%d) and is promoted to body (below %.1f pt); "
+                                "use role='body' (>=%.1f pt) or native type='list' (>=%.1f pt)"
+                                % (pid, obj.get('id', oi), nchars, LABEL_MAX_CHARS, BODY_FLOOR, BODY_FLOOR, LIST_FLOOR)
+                            )
+                        else:
+                            errors.append('%s/%s: %s text below %.1f pt' % (pid, obj.get('id', oi), role, floor))
                 if obj.get('copy_ref') and obj['copy_ref'] not in bindings:
                     errors.append('%s/%s: unresolved copy_ref %s' % (pid, obj.get('id', oi), obj['copy_ref']))
                 text_boxes.append((oi, obj.get('id', str(oi)), _box(obj), role))
