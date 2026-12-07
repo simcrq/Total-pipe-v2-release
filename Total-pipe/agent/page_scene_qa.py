@@ -17,7 +17,7 @@ from pathlib import Path
 from .page_scene import Renderer, is_topic_scene
 
 PAGE_W, PAGE_H = 13.333, 7.5
-BODY_FLOOR = 18.0
+BODY_FLOOR = 16.0
 LIST_FLOOR = 16.0
 LABEL_FLOOR = 11.0
 LABEL_MAX_CHARS = 30

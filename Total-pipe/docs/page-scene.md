@@ -174,7 +174,7 @@ contact sheet。`review` / `ingest` 仍要求实际 PowerPoint UI 审阅和显�
 - 每页扁平对象 ≤14；
 - body 文本块 ≤4，body 字数 ≤260；
 - 图片/表格/图表 ≤3；
-- body ≥18 pt，list ≥16 pt，label ≥11 pt（超过 30 字的非 SVG label 自动按 body ≥18 pt 计入并校验，防止用 label 规避正文与原生列表字号），caption ≥8.5 pt，formula ≥14 pt；
+- body ≥16 pt，list ≥16 pt，label ≥11 pt（超过 30 字的非 SVG label 自动按 body ≥16 pt 计入并校验，防止用 label 规避正文与原生列表字号），caption ≥8.5 pt，formula ≥14 pt；
 - 所有 box 在页面内，正文文本不重叠；
 - 图片存在，表格至少 2×2，图表 series/categories 一致。
 - `svg_diagram` 导入页标记 `svg_import=true`：对象上限放宽到 80，且不做文本碰撞门禁

@@ -78,16 +78,22 @@ class PageSceneTests(unittest.TestCase):
             self.assertTrue(any('body text blocks' in e for e in result['errors']))
 
     def test_body_font_floor_and_missing_image(self):
+        ok_objects = [
+            {'type': 'text', 'role': 'body', 'box': [0.8, 2.0, 5.0, 0.5], 'text': '十六磅正文', 'size': 16},
+        ]
         objects = [
-            {'type': 'text', 'role': 'body', 'box': [0.8, 2.0, 5.0, 0.5], 'text': '小字', 'size': 12},
+            {'type': 'text', 'role': 'body', 'box': [0.8, 2.0, 5.0, 0.5], 'text': '小字', 'size': 15.5},
             {'type': 'image', 'box': [0.8, 3.0, 2.0, 2.0], 'path': 'missing.png'},
         ]
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)/'scene.json'
+            path.write_text(json.dumps(spec(ok_objects), ensure_ascii=False), encoding='utf-8')
+            self.assertEqual(check_file(path)['status'], 'PASS')
+
             path.write_text(json.dumps(spec(objects), ensure_ascii=False), encoding='utf-8')
             result = check_file(path)
             errors = '\n'.join(result['errors'])
-            self.assertIn('body text below', errors)
+            self.assertIn('body text below 16.0 pt', errors)
             self.assertIn('image not found', errors)
 
     def test_native_multilevel_list_and_group_render(self):
@@ -219,7 +225,7 @@ class PageSceneTests(unittest.TestCase):
             {'type': 'text', 'role': 'label', 'box': [0.8, 2.0, 8.0, 1.0], 'text': long_text, 'size': 13},
         ]
         long_body_sized_label = [
-            {'type': 'text', 'role': 'label', 'box': [0.8, 2.0, 8.0, 1.0], 'text': long_text, 'size': 18},
+            {'type': 'text', 'role': 'label', 'box': [0.8, 2.0, 8.0, 1.0], 'text': long_text, 'size': 16},
         ]
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)/'scene.json'
