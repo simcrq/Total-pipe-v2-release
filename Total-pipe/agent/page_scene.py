@@ -360,6 +360,7 @@ class Renderer:
             'oval': MSO_SHAPE.OVAL,
             'arrow': MSO_SHAPE.RIGHT_ARROW,
             'chevron': MSO_SHAPE.CHEVRON,
+            'trapezoid': MSO_SHAPE.TRAPEZOID,
         }
         sh = slide.shapes.add_shape(shape_map.get(kind, MSO_SHAPE.RECTANGLE), Inches(x), Inches(y), Inches(w), Inches(h))
         if kind == 'rounded' and 'corner_ratio' in obj:
@@ -444,7 +445,10 @@ class Renderer:
         x, y, w, h = obj['box']
         nrows, ncols = len(rows), len(rows[0])
         row_h = obj.get('row_height', h / nrows)
-        shape = slide.shapes.add_table(nrows, ncols, Inches(x), Inches(y), Inches(w), Inches(row_h * nrows))
+        row_heights = obj.get('row_heights', [row_h] * nrows)
+        if len(row_heights) != nrows or any(value <= 0 for value in row_heights):
+            raise ValueError('row_heights requires one positive height per table row')
+        shape = slide.shapes.add_table(nrows, ncols, Inches(x), Inches(y), Inches(w), Inches(sum(row_heights)))
         table = shape.table
         widths = obj.get('col_widths')
         if widths:
@@ -456,10 +460,22 @@ class Renderer:
         header = obj.get('header', True)
         header_fill = rgb(obj.get('header_fill'), '#102A43')
         accent_rows = set(obj.get('accent_rows', []))
+        cell_colors = obj.get('cell_colors', {})
+        groups = obj.get('group_rows', [])
+        used = set()
+        for first, last in groups:
+            if not 1 <= first < last < nrows or used.intersection(range(first, last + 1)):
+                raise ValueError('group_rows must be nonoverlapping inclusive ranges of data rows')
+            if any(row[0] for row in rows[first + 1:last + 1]):
+                raise ValueError('Only the first cell in a group may contain its label')
+            used.update(range(first, last + 1))
+            table.cell(first, 0).merge(table.cell(last, 0))
         for r in range(nrows):
-            table.rows[r].height = Inches(row_h)
+            table.rows[r].height = Inches(row_heights[r])
             for c in range(ncols):
                 cell = table.cell(r, c)
+                if cell.is_spanned:
+                    continue
                 cell.margin_left = Inches(0.08)
                 cell.margin_right = Inches(0.08)
                 cell.margin_top = Inches(0.03)
@@ -468,9 +484,12 @@ class Renderer:
                 cell.text = ''
                 p = cell.text_frame.paragraphs[0]
                 p.alignment = align_from('center' if c else 'left')
+                text_color = cell_colors.get(f'{r},{c}')
                 self.add_rich_runs(p, str(rows[r][c]), obj.get('font_size', 15),
+                                   rgb(text_color, '#182738') if text_color else
                                    self.white if header and r == 0 else self.ink,
-                                   (header and r == 0) or (r in accent_rows), subscripts_only=True)
+                                   bool(text_color) or (header and r == 0) or (r in accent_rows),
+                                   subscripts_only=True)
                 cell.fill.solid()
                 if header and r == 0:
                     cell.fill.fore_color.rgb = header_fill

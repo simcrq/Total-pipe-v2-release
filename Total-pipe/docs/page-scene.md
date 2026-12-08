@@ -105,11 +105,11 @@ PageScene 0.1 当前支持：
 - `text`：标题/正文/标签/图注/注释，支持 `copy_ref`、`emphasis`。`V_OUT`、`V_G` 等直接写作原生 OMML 行内公式，正文也支持 `$...$` 和 `\(...\)`。列表、带文字的形状和表格单元格同样识别裸写下标。见 [行内公式](inline-math.md)；
 - `list`：**多级原生列表**，0–3 级、原生项目符号（`dot|dash|square|square_sm|diamond|hollow_square|check|arrow|none`）与自动编号（`number|number_paren|roman|alpha|alpha_lower|circle_num|circle_num_outline`）、
   逐项字号（`>= 16 pt`）/粗细/颜色、`bullet_color`、行内公式、原生段落；
-- `chrome` / `open_list_blocks` / `logic_layout_guide`（`agent/chrome_presets.py`）：9 套具名页眉页脚、20 条逻辑选型规则及 28 套学术图文/列表积木。设计与场景阶段均通过 `optional_design_menu` 提供；CLI 可用 `python -m agent.chrome_presets list|blocks|logic|showcase`；
+- `chrome` / `open_list_blocks` / `logic_layout_guide`（`agent/chrome_presets.py`）：12 套具名页眉页脚、26 条逻辑选型规则及 32 套学术图文/列表积木。设计与场景阶段均通过 `optional_design_menu` 提供；CLI 可用 `python -m agent.chrome_presets list|blocks|logic|showcase`；
 - `group`：**嵌套容器**，子对象 box 相对 group，递归渲染；
 - `image`：论文图/参考图，保持比例，支持 contain/cover；
 - `shape` / `line`：矩形、圆角、椭圆、箭头、连接线；连接线可用 `arrow_end: true` 设原生末端箭头；
-- `table`：原生表格，表头（`header_fill` 可改表头色）、强调行、列宽；
+- `table`：原生表格，支持表头色、强调行、列宽、逐行高度与分组；
 - `path`：**原生 DrawingML 贝塞尔路径**，`view_box` + 绝对 `M/L/C/Q/Z` 命令；
 - `formula`：**原生 OMML 公式**，`copy_ref` 可引用已批准的独立 `$...$` 文案。绑定后 `latex` 经 `totalpipe_layout.formula` 解析；
 - `chart`：**原生可编辑数据图**，line/bar/column/scatter，带轴标题、图例和图内数据；
@@ -149,7 +149,7 @@ PageScene 0.1 当前支持：
 左下 `logo_footer` 及页级 `subtitle`。 `cn-defense-nav` 可用
 `nav_active_style:"solid"`、`nav_active_color`、`nav_separators:true` 做实心反白导航。
 科研字体和强调可沿用红标 `#890101`、浅蓝定位条 `#DAE3F3` 与墨色正文 `#182738`。
-深红小节牌、证据栏头和骑边标牌采用可编辑的圆角矩形，圆角半径取短边约 16%。
+第一批的深红小节牌、证据栏头和骑边标牌采用可编辑的圆角矩形，圆角半径取短边约 16%。
 独立标牌按标牌文字的实际字宽定宽，矩阵与并列图证的栏头仍对齐图槽。页眉章号块、页脚底带与通栏结论条沿用直角。
 
 从 `Total-pipe/` 生成九页高密度演示，包含 3×3 图证矩阵、4×4 工艺图链、长读图列表及虚线槽：
@@ -158,6 +158,97 @@ PageScene 0.1 当前支持：
 python -m agent.chrome_presets showcase --suite photo-layouts --out builds/photo-layouts
 python -m agent.page_scene_qa check --spec builds/photo-layouts/photo_layouts_showcase.page_scene.json
 ```
+
+### 第二批学术页眉与排布
+
+`cn-defense-section-tab` 保留贴顶蓝斜边章签和向白淡出的浅色带。章签带约 0.74 in 高，主标题从 1.64 in 起排。
+`cn-defense-title-band` 使用 0.81 in 高的实色通栏；设置 `header_variant="gradient"` 后在左端保留白底章号并改用蓝渐变。
+`cn-crimson-chevron-header` 使用贴左深红箭章、同轴标题和深红底线。三个 chrome 均支持 `section_number`、
+`chapter_color`、`org_right` 或 `logo_right`。长标题用 `title_lines=2` 预留双行并同步下移
+`chrome_body_box(spec, page)` 给出的正文起点。正文判断条在该起点以下单独计高。
+
+| 叙事关系 | 积木 | 主要参数 |
+|---|---|---|
+| 三阶段对照两至四条路线 | `phase-method-matrix` | `phases=[标签,标签,标签]`；`columns=[{title,transition,method,items,figures}]`；`layout_options.focus_column` 以零为起点。 |
+| 组件依赖与反馈 | `linked-feedback-panels` | `panels=[{id,area,title,figures,items,steps}]`；`area=[x,y,w,h]` 为引导条以下的可用区归一化坐标。`links=[{from,to,via,label,label_at,color,dash,arrow}]`，端点为 `[区域 ID,边,边上分数]`，折点 `via` 与标注 `label_at=[x,y,w]` 用同一归一化坐标。 |
+| 多份证据组成综合判断 | `evidence-composition` | `columns=[{title,figure,text,result}]`；可设 `layout_options.operators` 和 `mode="validation"`；`result={title,text,figure}` 提供独立验收项。 |
+| 并列风险、进度或验收表 | `decision-tables` | `tables=[{title,intro,rows,col_widths,group_rows,accent_rows,outline_rows,severity}]`；可加独立的 `rows=[{difficulty,action}]`，逐列匹配难点与举措。 |
+
+- `parallel-evidence-columns` 支持 2–4 列、`column_weights`、`header_style="riding"`、
+  骑边标牌可选 `riding_shape` 为梯形、圆头（`pill`）或斜边（`slanted`）。
+  `order="text-first"` / `"figure-first"`。各列用 `figure_rows=[[图,图],[图]]` 和可选 `question` 生成先图后问。
+- `hub-and-spoke` 可用 `main_figure.figures` 放中心图组，`layout_options.modules=[{title,text,figures}]` 放底部子系统；
+  左右 `columns` 中的短项可带 `relation`。中心、两侧角色和底部模块共用原生线。
+- `milestone-timeline` 可用 `layout_options.phase_columns=true`。各节点的 `span`、`metric`、
+  `figure` 或 `figure_rows` 共用同一列。大号阶段标记为原生形状，列表内符号继续走原生编号。
+- 决策表使用 16 pt 及以上的测量行高。`type="table"` 可用 `row_heights`（in，条数与行数一致）、
+  `cell_colors={"1,2":"#8D0000"}`（行、列均从零起）与 `group_rows=[[1,2]]`（第一列的含端点数据行范围，后续合并单元必须为空）。
+- 小图可传 `path` 或 `image.path`。缺图时保留虚线示意，真实图不加底色。定位带、骑边梯形、圆头阶段签和方向连接保留其实际语义。
+
+```bash
+python -m agent.chrome_presets showcase --suite defense-layouts --out builds/defense-layouts
+python -m agent.page_scene_qa check --spec builds/defense-layouts/defense_layouts_showcase.page_scene.json
+```
+
+
+### 跨场合检索与自由组合
+
+按页面要讲的关系找积木，按标题、章号和机构位的处理方式另选 chrome。同一条积木可用于课题申报、组会、工程评审、交付和成果申报。逻辑菜单中的 chrome 是一组搭配范例，也可换另一套或设为 `none`。
+
+```powershell
+python -m agent.chrome_presets resources "课题申报 团队分工"
+python -m agent.chrome_presets resources "工程评审 团队分工"
+python -m agent.chrome_presets resources "条件保障" --kind composition
+python -m agent.chrome_presets resources "证据合成" --kind block
+python -m agent.chrome_presets resources "浅渐变" --kind chrome
+```
+
+`resources` 同时索引积木、页眉、组合条目和排布细节。可通过 `--kind` 缩小对象类型，场合词只辅助排序。设计阶段从 `optional_design_menu.shared_layout_search` 读取入口和组合目录。组合条目用 `parts` 引用现有积木及原生对象，用 `layout` 说明槽位、排列和符号，可组合或局部采用。
+
+| 可复用结构 | 用法举例 |
+|---|---|
+| 负责人、凭证与分工 | 课题申报的团队页、工程启动会的职责页 |
+| 需求、平台与就绪证据 | 实验条件保障、交付前设备或环境核查 |
+| 主张、案例与独立评价 | 成果申报、工程方案验证与产品项目评估 |
+| 阶段任务、证据与资源 | 申请经费排期、季度实施计划与里程碑 |
+| 实践案例与覆盖范围 | 推广前景、部署进展、案例复盘 |
+| 正式封面与署名层级 | 课题申报、评审开场、跨机构项目介绍 |
+| 双源瓶颈与共同问题 | 立项设问、工程诊断、产品问题定义 |
+| 已完成与在研成果对照 | 季度复盘、课题进度、交付评审 |
+
+`--kind pattern` 检索可嵌入任一页面的细节。条目的 `category` 标明形状、对齐或列表，`layout` 给出设计约束；有 `options` 的条目给出可复用的积木选项或原生对象片段。页面自身仍决定所需栏目和内容。
+
+```powershell
+python -m agent.chrome_presets resources "申报 骑边标牌" --kind pattern
+python -m agent.chrome_presets resources "工程评审 图注对齐" --kind pattern
+python -m agent.chrome_presets resources "原生列表" --kind pattern
+```
+
+细节目录覆盖骑边标牌、阶段圆与时间刻度、跨区折线、图注基线、同页双列索引、两级原生列表，以及页眉与首块之间的空间。
+
+
+
+### 主视觉形状与引导构图
+
+以下条目也可用 `resources "关键词" --kind pattern` 查找。五种带 `options.builder` 的主形状可直接生成原生 PageScene 对象。调用者指定实际放置区，文本、原生列表与图独立加入。标题、形状与内容区按正常 PageScene 门禁量测。
+
+| 检索名 | 主形状 | 建议的 `box`（在 13.333 × 7.5 in 示例页中，可平移） |
+|---|---|---|
+| 一标题分三 | 短实心题头与两侧直角支线 | 标题和连接线带约 12.2 × 1.25 in，居中栏在蓝题头下方 |
+| 中心圆盘 | 双圈与六个可编辑端点 | 中部约 3.40 × 2.68 in；圆径取可用空间，归一后保持正圆 |
+| 四方菱形 | 左右两枚原生路径围出空心菱形，下端留白缝 | 中部约 3.80 × 3.38 in，四组图证放在斜带外侧 |
+| 中心环形分三 | 三枚独立原生扇环和留白内芯 | 约 2.58 × 2.58 in；标签与内芯文字分开编辑 |
+| 开放式缺边矩形 | 上缘圆角盖、断开的浅侧线、两竖标、中央短底签 | 主要构图区约 12.4 × 4.25 in；统计条放在构图区外 |
+
+```python
+from agent.visual_anchors import build_visual_anchor
+
+objects = build_visual_anchor("three-sector-central-ring", [5.38, 2.06, 2.58, 2.58])
+# 把 objects 放入页面的 objects，并分别添加扇区标签和中心标题。
+```
+
+还有八种在同一目录可复用的排布，包含图证等式、对向箭头汇聚、蛇形跨行、共享图带、左阶段轴、上三下二系统、双图互控以及切角辅栏。这些条目说明如何组合已有积木和原生对象。
+
 
 ## 页级原生预览
 

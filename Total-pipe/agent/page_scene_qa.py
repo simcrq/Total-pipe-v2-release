@@ -265,6 +265,21 @@ def validate_spec(spec, spec_path):
                     errors.append('%s/%s: table needs at least 2x2' % (pid, obj.get('id', oi)))
                 if any(len(r) != len(rows[0]) for r in rows):
                     errors.append('%s/%s: table rows have unequal columns' % (pid, obj.get('id', oi)))
+                row_heights = obj.get('row_heights')
+                if row_heights is not None and (len(row_heights) != len(rows) or
+                                                any(value <= 0 for value in row_heights) or
+                                                abs(sum(row_heights) - obj['box'][3]) > 0.02):
+                    errors.append('%s/%s: row_heights must match the table rows and box' % (pid, obj.get('id', oi)))
+                used = set()
+                for first, last in obj.get('group_rows', ()):
+                    valid = (1 <= first < last < len(rows) and
+                             not used.intersection(range(first, last + 1)) and
+                             all(row and not row[0] for row in rows[first + 1:last + 1]))
+                    if not valid:
+                        errors.append('%s/%s: invalid or overlapping table group' % (pid, obj.get('id', oi)))
+                    else:
+                        used.update(range(first, last + 1))
+
             if typ == 'formula':
                 if not isinstance(obj.get('latex'), str) or not obj['latex'].strip():
                     errors.append('%s/%s: formula requires a non-empty latex string' % (pid, obj.get('id', oi)))

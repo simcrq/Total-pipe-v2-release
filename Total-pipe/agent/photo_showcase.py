@@ -5,7 +5,7 @@ from math import exp, sin
 from .chrome_presets import build_open_list_block, chrome_body_box
 
 
-def _make_assets(out_dir):
+def _make_assets(out_dir, *, frame_diagrams=True):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
     from matplotlib.patches import Rectangle, Circle
@@ -39,7 +39,8 @@ def _make_assets(out_dir):
     def cross_section(fig, variant):
         ax = fig.add_axes([0.02, 0.02, 0.96, 0.96], xlim=(0, 12), ylim=(0, 7))
         ax.set_axis_off()
-        ax.add_patch(Rectangle((0, 0), 12, 7, facecolor='#F0F4F7', edgecolor='#CBD7E3', lw=1.4))
+        if frame_diagrams:
+            ax.add_patch(Rectangle((0, 0), 12, 7, facecolor='#F0F4F7', edgecolor='#CBD7E3', lw=1.4))
         ax.add_patch(Rectangle((0.65, 0.85), 10.7, 1.8, facecolor='#536C89'))
         ax.add_patch(Rectangle((0.65, 2.65), 10.7, 0.64, facecolor='#70AFAE'))
         width = 8.9 if variant < 2 else 5.9
@@ -53,7 +54,8 @@ def _make_assets(out_dir):
     def array(fig):
         ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 100), ylim=(0, 100))
         ax.set_axis_off()
-        ax.add_patch(Rectangle((0, 0), 100, 100, facecolor='#EDF2F7', edgecolor='#8FA2B5', lw=2))
+        if frame_diagrams:
+            ax.add_patch(Rectangle((0, 0), 100, 100, facecolor='#EDF2F7', edgecolor='#8FA2B5', lw=2))
         for i in range(6):
             ax.add_patch(Rectangle((8, 14 + 12 * i), 79, 2.3, facecolor='#486B94'))
             ax.add_patch(Rectangle((14 + 12 * i, 11), 2.6, 75, facecolor='#86AD8E', alpha=0.85))
@@ -102,7 +104,8 @@ def _make_assets(out_dir):
     def process_frame(fig, index, layers):
         ax = fig.add_axes([0.015, 0.015, 0.97, 0.97], xlim=(0, 12), ylim=(0, 5.7))
         ax.set_axis_off()
-        ax.add_patch(Rectangle((0, 0), 12, 5.7, facecolor='#F0F4F7', edgecolor='#CBD7E3', lw=1.4))
+        if frame_diagrams:
+            ax.add_patch(Rectangle((0, 0), 12, 5.7, facecolor='#F0F4F7', edgecolor='#CBD7E3', lw=1.4))
         for x, y, w, h, color in layers:
             ax.add_patch(Rectangle((x, y), w, h, facecolor=color))
         ax.text(0.64, 4.44, f'{index:02}', fontsize=15, weight='bold', color='#182738')

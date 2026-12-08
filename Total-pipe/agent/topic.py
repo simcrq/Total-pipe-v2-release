@@ -45,20 +45,31 @@ def check_design(value, slide_count=None):
 
 def _optional_design_menu():
     from .chrome_presets import CHROME_CATALOG, LIST_BLOCK_CATALOG, LOGIC_LAYOUT_CATALOG
+    from .layout_search import COMPOSITIONS, PATTERNS, RESOURCE_KINDS
     return {
         'note': (
             '以下为可选参考菜单，完全保留你的自主设计权限：优先按每一页的逻辑关系'
-            '（如双维证据矩阵、并列图证、全图到局部、多阶段工艺、里程碑、核心辐射或条件分支）选择对应版型，'
-            '可按需选用、变体或使用 chrome="none" 完全自定义。'
+            '（如阶段×路线、方法与应用反馈、多证据合成、风险与对策、里程碑或子系统图证）选择对应版型，'
+            '申报、答辩、工程评审和组会共享这些资源。积木按结构选择，页眉单独选择；'
+            'logic_layout_guide 中的 chrome 只是搭配示例，可替换或设为 none。'
         ),
         'chrome_presets': [{'id': item['id'], 'name': item['name'], 'summary': item['summary'], 'body_box': item['body_box']}
                            for item in CHROME_CATALOG] + [{'id': 'none', 'name': '自由无页眉画布', 'summary': '用于封面、封底或完全自主构图页。'}],
         'logic_layout_guide': LOGIC_LAYOUT_CATALOG,
+        'shared_layout_search': {
+            'command_prefix': 'python -m agent.chrome_presets resources',
+            'kinds': list(RESOURCE_KINDS),
+            'composition_catalog': COMPOSITIONS,
+            'pattern_catalog': PATTERNS,
+        },
         'open_list_blocks': [{'id': item['id'], 'name': item['name'], 'summary': item['summary']}
                              for item in LIST_BLOCK_CATALOG],
         'photo_layout_contract': (
             '按图证关系选骨架：网格用 rows，证据列与辐射要点用 columns，阶段图链用 stages，'
-            '时间轴用 milestones，条件树用 branches。图槽有 path 则输出原生 image，否则保留虚线示意框。'
+            '时间轴用 milestones，条件树用 branches；阶段路线用 phases/columns，跨区依赖用 panels/links，'
+            '证据合成用 columns，原生决策表用 tables，难点与举措用 rows。'
+            '图槽有 path 则输出原生 image，否则保留虚线示意框。'
+            '页眉与首个正文区独立计高，栏头、图、图注和量化脚签各自对齐。'
             '实心标牌、浅定位条和骑边框可承载实际分组。正文与列表至少 16 pt，'
             '优先按真实折行紧贴文字，容量不足时扩大图文区或拆页。'
         ),

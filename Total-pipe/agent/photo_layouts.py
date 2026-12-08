@@ -253,7 +253,13 @@ def evidence_matrix(box, rows, family, *, headers=None, placement='right', items
     return objects
 
 
-def parallel_evidence(box, columns, family, *, conclusion=''):
+def parallel_evidence(box, columns, family, *, conclusion='', column_weights=None, header_style='bar',
+                      riding_shape='trapezoid', order='default'):
+    if (column_weights is not None or header_style != 'bar' or order != 'default' or
+            len(columns or ()) == 4 or any('figure_rows' in col or 'question' in col for col in columns or ())):
+        from .defense_layouts import arranged_evidence
+        return arranged_evidence(box, columns, family, conclusion=conclusion, weights=column_weights,
+                                 header_style=header_style, riding_shape=riding_shape, order=order)
     x, y, w, h = box
     if not columns or len(columns) not in (2, 3):
         raise ValueError('Use two or three parallel evidence columns')
@@ -357,7 +363,12 @@ def process_lanes(box, stages, family, *, legend=''):
     return objects
 
 
-def milestone_timeline(box, milestones, family, *, axis='center', main_figure=None, items=None):
+def milestone_timeline(box, milestones, family, *, axis='center', main_figure=None, items=None, phase_columns=False):
+    if phase_columns or any('span' in node or 'metric' in node for node in milestones or ()):
+        from .defense_layouts import illustrated_phases
+        if main_figure is not None or items:
+            raise ValueError('Phase columns use per-milestone evidence and notes')
+        return illustrated_phases(box, milestones, family)
     x, y, w, h = box
     if not milestones or not 2 <= len(milestones) <= 11:
         raise ValueError('Use two to eleven milestones')
@@ -426,7 +437,10 @@ def milestone_timeline(box, milestones, family, *, axis='center', main_figure=No
     return objects
 
 
-def hub_and_spoke(box, main, columns, family, *, conclusion=''):
+def hub_and_spoke(box, main, columns, family, *, conclusion='', modules=None):
+    if modules or 'figures' in (main or {}) or any('relation' in item for side in columns or () for item in side):
+        from .defense_layouts import system_modules
+        return system_modules(box, main, columns, family, conclusion=conclusion, modules=modules)
     x, y, w, h = box
     if not columns or len(columns) != 2 or any(not 1 <= len(col) <= 3 for col in columns):
         raise ValueError('Use two spokes columns, each with one to three callouts')

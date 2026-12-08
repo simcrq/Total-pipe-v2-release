@@ -103,6 +103,24 @@ CHROME_CATALOG.append({
 })
 
 
+CHROME_CATALOG.extend([
+    {'id': 'cn-defense-section-tab', 'name': '斜边章签与浅渐变页眉',
+     'style': 'defense-band', 'tags': ['斜章签', '答辩页眉', '浅渐变'],
+     'summary': '左蓝斜边章签、浅灰蓝渐变、同轴深蓝标题，右上可配机构位。',
+     'body_box': [0.40, 0.91, 12.533, 6.14]},
+    {'id': 'cn-defense-title-band', 'name': '通栏实色或镂空章号渐变页眉',
+     'style': 'defense-band', 'tags': ['实色通栏', '白章号', '蓝渐变'],
+     'summary': '贴顶实色带配白字，或白底章号配蓝到浅蓝的渐变标题带。',
+     'body_box': [0.40, 0.99, 12.533, 6.06]},
+    {'id': 'cn-crimson-chevron-header', 'name': '深红箭章与细规则页眉',
+     'style': 'defense-band', 'tags': ['深红箭章', '短章符号', '细线'],
+     'summary': '贴左深红箭章、同轴红字标题，细红底线、独立右机构位。',
+     'body_box': [0.40, 0.91, 12.533, 6.14]},
+])
+
+DENSE_HEADER_IDS = {'cn-defense-section-tab', 'cn-defense-title-band', 'cn-crimson-chevron-header'}
+
+
 CHROME_BY_ID = {item['id']: item for item in CHROME_CATALOG}
 VALID_CHROME_IDS = ('default', 'none', *CHROME_BY_ID.keys())
 
@@ -296,6 +314,26 @@ LIST_BLOCK_CATALOG.extend([
 ])
 
 
+LIST_BLOCK_CATALOG.extend([
+    {'id': 'phase-method-matrix', 'name': '阶段轴 × 技术路线',
+     'tags': ['研究阶段', '技术路线', '方法矩阵'],
+     'logic': '按阶段横向比较，沿路线纵向追踪从任务到证据。',
+     'summary': '左侧圆形阶段轴；右侧各路线按同一基线排列标题、方法和证据，支持重点列红虚线。'},
+    {'id': 'linked-feedback-panels', 'name': '跨区依赖与反馈',
+     'tags': ['反馈', '折线', '跨区依赖', '汇入'],
+     'logic': '方法、设计与应用通过明示的方向传递信息。',
+     'summary': '左右分区独立，走线通道承载原生折线、跨行依赖与标注，可配置单向或返回。'},
+    {'id': 'evidence-composition', 'name': '证据合成与结果',
+     'tags': ['证据合成', '贡献', '等号', '综合判断'],
+     'logic': '分别展示各分量的证据，用加号与等号显式合成结果。',
+     'summary': '图证行与判断、理由逐列对齐，或左侧组合加右侧验收结果。'},
+    {'id': 'decision-tables', 'name': '进度、指标与风险决策表',
+     'tags': ['风险等级', '进度', '量化指标', '原生表格'],
+     'logic': '按独立类别查表，并在需要时对齐难点与措施。',
+     'summary': '可编辑独立单表或并表；按行测高，支持风险等级与分组标签。'},
+])
+
+
 LIST_BLOCK_BY_ID = {item['id']: item for item in LIST_BLOCK_CATALOG}
 
 LOGIC_LAYOUT_CATALOG = [
@@ -413,12 +451,34 @@ LOGIC_LAYOUT_CATALOG.extend([
     {'logic': '多阶段工艺 / 多帧截面泳道', 'when': '多阶段制程且每个阶段有多帧截图',
      'chrome': 'cn-lab-crimson', 'block': 'staged-process-lanes',
      'notes': '左阶段轴、右多帧逐步推进，共享图例。'},
-    {'logic': '里程碑时间轴 / 当前进度', 'when': '时间或状态是例证及跟进内容的共同索引',
+    {'logic': '里程碑时间轴 / 当前进度', 'when': '时间、状态或量化预算是证据与任务的共同索引',
      'chrome': 'cn-academic-numbered-band', 'block': 'milestone-timeline',
      'notes': '按证据和跟进内容选轴位置；已完成、当前和待办可从节点样式读取。'},
     {'logic': '中心辐射 / 核心装置到多应用', 'when': '同一核心对应多个独立理由、要素或用法',
      'chrome': 'cn-academic-numbered-band', 'block': 'hub-and-spoke',
      'notes': '中心图连接左右要点；纯层级分类继续用分类积木。'},
+])
+
+
+LOGIC_LAYOUT_CATALOG.extend([
+    {'logic': '研究阶段 × 技术路线', 'when': '按阶段横读，按路线纵读任务、方法与图证',
+     'chrome': 'cn-defense-section-tab', 'block': 'phase-method-matrix',
+     'notes': '独立阶段轴与列内向下关系，指定重点路线才画虚线。'},
+    {'logic': '跨区依赖 / 设计反馈', 'when': '方法、设计、应用有明确回传、跨行连接或汇入',
+     'chrome': 'cn-defense-title-band', 'block': 'linked-feedback-panels',
+     'notes': '原生折线经预留边带走线，线标标出传递什么。'},
+    {'logic': '证据合成 / 分量与综合判断', 'when': '多个分量共同支持一项综合结果或独立验收指标',
+     'chrome': 'cn-defense-section-tab', 'block': 'evidence-composition',
+     'notes': '明确合成关系；判断与理由沿图证列对齐。'},
+    {'logic': '风险登记 / 进度与量化指标', 'when': '按类别查表，或对齐攻关难点与措施',
+     'chrome': 'cn-defense-title-band', 'block': 'decision-tables',
+     'notes': '风险分类和逐列对策各有自己的索引。'},
+    {'logic': '先图后问', 'when': '各组图证分别引出一个可检验问题',
+     'chrome': 'cn-defense-section-tab', 'block': 'parallel-evidence-columns',
+     'notes': '每栏先放证据，再用向下箭头引出问题及说明。'},
+    {'logic': '系统总览 / 子系统职责与验证', 'when': '全系统图配独立职责模块和验证图证',
+     'chrome': 'cn-defense-title-band', 'block': 'hub-and-spoke',
+     'notes': '用中心图或图组定位对象，底部子模块各接独立连接线。'},
 ])
 
 
@@ -488,10 +548,11 @@ def _figure_slot(box, fig, default_label='示意图槽位'):
     if isinstance(fig, dict) and fig.get('path'):
         return [{'type': 'image', 'box': [fx, fy, fw, fh], 'path': str(fig['path']), 'fit': fig.get('fit', 'contain')}]
     lbl = (fig.get('placeholder') or fig.get('label') or fig.get('caption') or default_label) if isinstance(fig, dict) else default_label
+    fill = fig.get('placeholder_fill', '#F8FAFC') if isinstance(fig, dict) else '#F8FAFC'
     return [
         {
             'type': 'shape', 'shape': 'rect', 'box': [fx, fy, fw, fh],
-            'fill': '#F8FAFC', 'stroke': '#94A3B8', 'stroke_width': 1.2, 'dash': True,
+            'fill': fill, 'stroke': '#94A3B8', 'stroke_width': 1.2, 'dash': True,
             'text': str(lbl), 'size': 14.0, 'color': '#52657A', 'align': 'center', 'valign': 'middle',
         }
     ]
@@ -531,6 +592,10 @@ def build_open_list_block(
     stages=None,
     milestones=None,
     branches=None,
+    phases=None,
+    panels=None,
+    links=None,
+    tables=None,
     layout_options=None,
     font='Microsoft YaHei',
 ):
@@ -545,10 +610,21 @@ def build_open_list_block(
                      'dashed-badge-groups', 'taxonomy-branch-list'):
         from . import photo_layouts
 
+    if preset_id in ('phase-method-matrix', 'linked-feedback-panels', 'evidence-composition', 'decision-tables'):
+        from . import defense_layouts
+
+        if preset_id == 'phase-method-matrix':
+            return defense_layouts.phase_method_matrix(box, phases, columns, font, lead=lead, conclusion=conclusion, **opts)
+        if preset_id == 'linked-feedback-panels':
+            return defense_layouts.linked_feedback_panels(box, panels, links, font, lead=lead, **opts)
+        if preset_id == 'evidence-composition':
+            return defense_layouts.evidence_composition(box, columns, font, lead=lead, conclusion=conclusion, **opts)
+        return defense_layouts.decision_tables(box, tables, rows, font, lead=lead, conclusion=conclusion, **opts)
+
     if preset_id == 'evidence-matrix':
         return photo_layouts.evidence_matrix(box, rows, font, items=items, conclusion=conclusion, **opts)
     if preset_id == 'parallel-evidence-columns':
-        return photo_layouts.parallel_evidence(box, columns, font, conclusion=conclusion)
+        return photo_layouts.parallel_evidence(box, columns, font, conclusion=conclusion, **opts)
     if preset_id == 'figure-detail-callout':
         return photo_layouts.figure_detail(box, main_figure, inset_figure, font, items=items, **opts)
     if preset_id == 'staged-process-lanes':
@@ -557,7 +633,7 @@ def build_open_list_block(
         return photo_layouts.milestone_timeline(box, milestones, font, main_figure=main_figure,
                                                items=items, **opts)
     if preset_id == 'hub-and-spoke':
-        return photo_layouts.hub_and_spoke(box, main_figure, columns, font, conclusion=conclusion)
+        return photo_layouts.hub_and_spoke(box, main_figure, columns, font, conclusion=conclusion, **opts)
     if preset_id == 'dashed-badge-groups':
         group_specs = groups or [{'tag': title or '已完成实验', 'items': items or []}]
         unresolved = any(isinstance(item, dict) and item.get('copy_ref') and not item.get('text')
@@ -1206,7 +1282,7 @@ def chrome_asset_fields(spec):
     for page in spec.get('pages', []):
         chrome = resolve_chrome(spec, page)
         keys = ('logo_right', 'logo_footer') if chrome == 'cn-lab-crimson' else (
-            ('logo_right',) if chrome in ('cn-academic-numbered-band', 'engineering-logo') else ())
+            ('logo_right',) if chrome in DENSE_HEADER_IDS | {'cn-academic-numbered-band', 'engineering-logo'} else ())
         page_options = page.get('chrome_options') or {}
         for key in keys:
             opts = page_options if key in page_options else theme_options
@@ -1225,7 +1301,11 @@ def chrome_body_box(spec, page):
     """Return [x, y, w, h] safe body box for whitespace / QA checks."""
     cid = resolve_chrome(spec, page)
     if cid in CHROME_BY_ID:
-        return list(CHROME_BY_ID[cid]['body_box'])
+        box = list(CHROME_BY_ID[cid]['body_box'])
+        if cid in DENSE_HEADER_IDS and resolve_chrome_options(spec, page).get('title_lines') == 2:
+            box[1] += 0.40
+            box[3] -= 0.40
+        return box
     if cid == 'none':
         return [0.40, 0.40, PAGE_W - 0.80, PAGE_H - 0.80]
     return [0.72, 2.20, 11.893, 4.80]
@@ -1302,6 +1382,60 @@ def _chrome_logo(renderer, slide, value, box):
     return True
 
 
+def _render_dense_header(renderer, slide, page, index, total, cid, opts):
+    blue = '#105DA3'
+    tab = cid == 'cn-defense-section-tab'
+    arrow = cid == 'cn-crimson-chevron-header'
+    gradient = cid == 'cn-defense-title-band' and opts.get('header_variant') == 'gradient'
+    hue = opts.get('chapter_color', '#2359C3' if tab else '#8D0000' if arrow else '#004CBD' if gradient else blue)
+    primary = renderer._rgb(hue)
+    white = renderer._rgb('#FFFFFF')
+    h = (0.74 if tab else 0.71 if arrow else 0.81) + (0.40 if opts.get('title_lines') == 2 else 0)
+    chapter = str(opts.get('section_number') or page.get('section') or '')
+    tx = 0.40
+    if tab:
+        _grad_rect(slide, 1.20, 0, 10.6, h, '#D6E1F0', alpha_right=0)
+        renderer.add_path(slide, {'box': [0, 0, 1.45, h], 'fill': hue, 'stroke': 'none',
+                                  'view_box': [0, 0, 1, 1], 'd': 'M 0 0 L .89 0 L 1 1 L 0 1 Z'})
+        tx = 1.64
+    elif arrow:
+        renderer.add_path(slide, {'box': [0, 0, 1.04, h], 'fill': hue, 'stroke': 'none',
+                                  'view_box': [0, 0, 1, 1], 'd': 'M 0 0 L .80 0 L 1 .5 L .80 1 L 0 1 Z'})
+        tx = 1.22
+    elif gradient:
+        _rect(slide, 0, 0, 0.36, h, primary)
+        _grad_rect(slide, 1.35, 0, PAGE_W - 1.35, h, hue, alpha_right=12000)
+        tx = 1.56
+    else:
+        _rect(slide, 0, 0, PAGE_W, h, primary)
+
+    org_x = 10.61
+    has_logo = _chrome_logo(renderer, slide, opts.get('logo_right'), [org_x, (h - 0.50) / 2, 2.29, 0.50])
+    org = opts.get('org_right')
+    dark_title = tab or arrow
+    title_ink = renderer._rgb(opts.get('title_color', hue if dark_title else '#FFFFFF'))
+    if org and not has_logo:
+        renderer.add_text(slide, org_x, (h - 0.30) / 2, 2.29, 0.30, str(org), 14,
+                          primary if (dark_title or gradient) else white, True,
+                          align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+    if arrow:
+        end = org_x - 0.16 if (org or has_logo) else PAGE_W - 0.40
+        _rect(slide, 0.90, h - 0.022, end - 0.90, 0.022, primary)
+    if chapter and (tab or arrow or gradient):
+        cx, cw = (0.11, 1.08) if tab else (0.06, 0.76) if arrow else (0.37, 0.97)
+        renderer.add_text(slide, cx, 0, cw, h, chapter, 26, primary if gradient else white, True,
+                          valign=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER, spacing=1.0)
+    title = renderer.page_text(page, 'title')
+    if chapter and not (tab or arrow or gradient):
+        title = f'{chapter} {title}'
+    if title:
+        right = org_x - 0.17 if (has_logo or org) else PAGE_W - 0.40
+        renderer.add_text(slide, tx, 0.02, right - tx, h - 0.05, title,
+                          page.get('title_size', 27), title_ink, True,
+                          valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+    _draw_footer(renderer, slide, page, index, total, opts, show_rule=False)
+
+
 def render_chrome(renderer, slide, page, index, total):
     """Render header & footer for a non-default chrome preset. Returns True if handled."""
     cid = resolve_chrome(renderer.spec, page)
@@ -1318,6 +1452,10 @@ def render_chrome(renderer, slide, page, index, total):
     title_color = renderer._rgb(opts.get('title_color', '#002060'))
     line_primary = renderer._rgb(opts.get('line_color', '#0070C0'))
     line_secondary = renderer._rgb(opts.get('line_secondary', '#BFBFBF'))
+
+    if cid in DENSE_HEADER_IDS:
+        _render_dense_header(renderer, slide, page, index, total, cid, opts)
+        return True
 
     if cid == 'cn-academic-numbered-band':
         pad = 0.50
@@ -2231,6 +2369,8 @@ def build_lab_crimson_showcase_spec():
 
 
 def main():
+    from .layout_search import RESOURCE_KINDS, search_layout_resources
+
     parser = argparse.ArgumentParser(description='Total-pipe non-AI header/footer chrome preset library')
     sub = parser.add_subparsers(dest='cmd', required=True)
     sub.add_parser('list')
@@ -2238,6 +2378,10 @@ def main():
     p_logic = sub.add_parser('logic')
     p_logic.add_argument('query', nargs='?', default='')
     p_logic.add_argument('--limit', type=int, default=10)
+    p_resources = sub.add_parser('resources', help='Search shared blocks, chrome, compositions and design patterns')
+    p_resources.add_argument('query', nargs='?', default='')
+    p_resources.add_argument('--kind', choices=RESOURCE_KINDS, default='all')
+    p_resources.add_argument('--limit', type=int, default=12)
     p_search = sub.add_parser('search')
     p_search.add_argument('query')
     p_search.add_argument('--limit', type=int, default=6)
@@ -2246,7 +2390,7 @@ def main():
     p_showc = sub.add_parser('showcase')
     p_showc.add_argument('--out', required=True)
     p_showc.add_argument('--logo', default=None)
-    p_showc.add_argument('--suite', choices=('all', 'lab-crimson', 'photo-layouts'), default='all')
+    p_showc.add_argument('--suite', choices=('all', 'lab-crimson', 'photo-layouts', 'defense-layouts'), default='all')
     args = parser.parse_args()
 
     if args.cmd == 'list':
@@ -2255,6 +2399,9 @@ def main():
         print(json.dumps(LIST_BLOCK_CATALOG, ensure_ascii=False, indent=2))
     elif args.cmd == 'logic':
         print(json.dumps(recommend_layout_by_logic(args.query, args.limit), ensure_ascii=False, indent=2))
+    elif args.cmd == 'resources':
+        print(json.dumps(search_layout_resources(args.query, kind=args.kind, limit=args.limit),
+                         ensure_ascii=False, indent=2))
     elif args.cmd == 'search':
         print(json.dumps(search_chrome(args.query, args.limit), ensure_ascii=False, indent=2))
     elif args.cmd == 'show':
@@ -2269,6 +2416,11 @@ def main():
             spec_path = out_dir / 'photo_layouts_showcase.page_scene.json'
             pptx_path = out_dir / 'photo_layouts_showcase.pptx'
             spec = build_photo_showcase(out_dir)
+        elif args.suite == 'defense-layouts':
+            from .defense_showcase import build_defense_showcase
+            spec_path = out_dir / 'defense_layouts_showcase.page_scene.json'
+            pptx_path = out_dir / 'defense_layouts_showcase.pptx'
+            spec = build_defense_showcase(out_dir)
         elif args.suite == 'lab-crimson':
             spec_path = out_dir / 'lab_crimson_showcase.page_scene.json'
             pptx_path = out_dir / 'lab_crimson_showcase.pptx'
