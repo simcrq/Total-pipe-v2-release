@@ -48,7 +48,7 @@ def _optional_design_menu():
     return {
         'note': (
             '以下为可选参考菜单，完全保留你的自主设计权限：优先按每一页的逻辑关系'
-            '（目录/文章全貌/单篇速览/工艺步骤/问题递进/实验闭环/分组归类/树状分类/三栏流程/上下对照）选择对应版型，'
+            '（如双维证据矩阵、并列图证、全图到局部、多阶段工艺、里程碑、核心辐射或条件分支）选择对应版型，'
             '可按需选用、变体或使用 chrome="none" 完全自定义。'
         ),
         'chrome_presets': [{'id': item['id'], 'name': item['name'], 'summary': item['summary'], 'body_box': item['body_box']}
@@ -56,6 +56,12 @@ def _optional_design_menu():
         'logic_layout_guide': LOGIC_LAYOUT_CATALOG,
         'open_list_blocks': [{'id': item['id'], 'name': item['name'], 'summary': item['summary']}
                              for item in LIST_BLOCK_CATALOG],
+        'photo_layout_contract': (
+            '按图证关系选骨架：网格用 rows，证据列与辐射要点用 columns，阶段图链用 stages，'
+            '时间轴用 milestones，条件树用 branches。图槽有 path 则输出原生 image，否则保留虚线示意框。'
+            '实心标牌、浅定位条和骑边框可承载实际分组。正文与列表至少 16 pt，'
+            '优先按真实折行紧贴文字，容量不足时扩大图文区或拆页。'
+        ),
         'native_lists': 'type="list" 支持 PowerPoint 原生项目符号（dot/square/square_sm/diamond/hollow_square/check/arrow）与自动编号（number/roman/alpha/circle_num/circle_num_outline）及 bullet_color、line_spacing（默认 1.3）。',
     }
 

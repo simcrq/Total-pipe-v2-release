@@ -105,10 +105,10 @@ PageScene 0.1 当前支持：
 - `text`：标题/正文/标签/图注/注释，支持 `copy_ref`、`emphasis`。`V_OUT`、`V_G` 等直接写作原生 OMML 行内公式，正文也支持 `$...$` 和 `\(...\)`。列表、带文字的形状和表格单元格同样识别裸写下标。见 [行内公式](inline-math.md)；
 - `list`：**多级原生列表**，0–3 级、原生项目符号（`dot|dash|square|square_sm|diamond|hollow_square|check|arrow|none`）与自动编号（`number|number_paren|roman|alpha|alpha_lower|circle_num|circle_num_outline`）、
   逐项字号（`>= 16 pt`）/粗细/颜色、`bullet_color`、行内公式、原生段落；
-- `chrome` / `open_list_blocks` / `logic_layout_guide`（`agent/chrome_presets.py`）：提供 8 套非 AI 页眉页脚预设（含 `cn-defense-centered`、`cn-defense-nav`、`academic-minimal`、`journal-editorial`、`engineering-logo`、`clean-left-bar`、`cn-lab-crimson`、`cn-journal-club`）、14 条按叙事逻辑选版型规则与 22 套学术图文/列表积木（含 `macro-logic-chain`、`process-step-spec`、`crimson-tag-stack`、`toc-dotted-agenda`、`verification-chain`、`paper-meta-brief`、`dashed-badge-groups`、`taxonomy-branch-list`、`three-col-flow`、`three-col-method`、`top-bottom-compare`、`text-left-annotated-stack`、`banner-schematic-spec-inset`、`banner-flow-figure-steps`、`question-panels-mechanism` 等），可通过 `python -m agent.chrome_presets list|blocks|logic|showcase` 查询与生成展示稿；
+- `chrome` / `open_list_blocks` / `logic_layout_guide`（`agent/chrome_presets.py`）：9 套具名页眉页脚、20 条逻辑选型规则及 28 套学术图文/列表积木。设计与场景阶段均通过 `optional_design_menu` 提供；CLI 可用 `python -m agent.chrome_presets list|blocks|logic|showcase`；
 - `group`：**嵌套容器**，子对象 box 相对 group，递归渲染；
 - `image`：论文图/参考图，保持比例，支持 contain/cover；
-- `shape` / `line`：矩形、圆角、椭圆、箭头、连接线；
+- `shape` / `line`：矩形、圆角、椭圆、箭头、连接线；连接线可用 `arrow_end: true` 设原生末端箭头；
 - `table`：原生表格，表头（`header_fill` 可改表头色）、强调行、列宽；
 - `path`：**原生 DrawingML 贝塞尔路径**，`view_box` + 绝对 `M/L/C/Q/Z` 命令；
 - `formula`：**原生 OMML 公式**，`copy_ref` 可引用已批准的独立 `$...$` 文案。绑定后 `latex` 经 `totalpipe_layout.formula` 解析；
@@ -118,6 +118,46 @@ PageScene 0.1 当前支持：
 旧 `deck_ir` 路径继续保留 Bezier / Path IR、OMML、Chart IR、EViz、流程图、矩阵、
 嵌套 container、边框设备和完整 OfficeCLI 对象模型。PageScene 不宣称已经覆盖 EViz
 自动讲解图和完整 graphic component 编译器；这些复杂页继续使用默认 `deck_ir`。
+
+## 照片提取的学术版型
+
+在 13.333 × 7.5 in 画布中先以 `chrome_body_box(spec, page)` 取得安全正文区，
+再调用 `build_open_list_block(id, box, ...)` 得到 `page.objects`。其它正文对象仍可按页组合使用。
+
+| 页面逻辑 | 积木 | 参数和适用范围 |
+| --- | --- | --- |
+| 工况 × 样品或指标，逐行或逐列比对 | `evidence-matrix` | `rows=[{label, figures, items}]`。同列等宽对齐，最多 3 行 × 4 主列。可在 `layout_options` 提供 `headers`、`figure_weights`、`placement="right"|"row"|"bottom"` 和 `tag`。右侧判读可用 `readout_fraction` 占正文宽的 24%–36%（默认 29%）。逐行判读写入每行 `items`，共享判读用积木的 `items` 和 `conclusion`。 |
+| 两三方案各有对应图证和独立读图 | `parallel-evidence-columns` | `columns=[{title, figure, items, bullet_style, color}]`，可加通栏 `conclusion`。 |
+| 由全图中的明确选区引到放大证据 | `figure-detail-callout` | `main_figure`、`inset_figure`、`items`，可设 `layout_options.focus={box:[x,y,w,h], kind:"oval"}`。选区以主图可见区为分母，0–1；设 `aspect` 以排除 contain 留边。 |
+| 多工艺阶段，每阶段再展开若干截面帧 | `staged-process-lanes` | `stages=[{title, text, figures}]`，2–5 阶段、每阶段 1–6 帧。可用 `text` 增加同行判读，`layout_options.legend` 用于共享图例。 |
+| 里程碑或当前状态定位到相应读图 | `milestone-timeline` | `milestones=[{label,text,state,figure}]`，状态 `done|current|pending`，2–11 个节点，带图最多 6 个。可将轴置顶或底，纯里程碑轴可居中。用 `main_figure`、`items` 承接当步图文。 |
+| 一个核心对象连接多项用途或验证维度 | `hub-and-spoke` | `main_figure`、`columns=[[{title,text,figure}], [...]]`；每侧 1–3 个要点，可配整页 `conclusion`。 |
+| 同一标牌归组图证与要点 | `dashed-badge-groups` | `groups` 内可用 `figure`、`dash:false`、`tag_align:"left"`。原有文献与要点清单格式仍可用。 |
+| 条件不同，下一步动作不同 | `taxonomy-branch-list` | 用 `root_label` 与 `branches=[{condition,text,children}]` 描述决策；`children` 可含若干 `{condition,text}`，两级最多 8 个终点。已有分类 + 年份模式继续使用 `pairs`。 |
+
+单图槽接受 `{path, caption, source, placeholder, fit, aspect}`，也可在 `image.path` 提供图片。
+`path` 是正常的 PageScene 图片路径，缺省时渲染可识别的原生虚线框。默认使用 `contain`。
+需要引线对应实际图像边界时提供宽高比 `aspect`；`cover` 时用裁剪后的可见区定位。
+正文和列表按实际字宽、缩进、行数及段后距紧贴文本，默认 17.5 pt，容量不足时扩大栏宽或拆页。
+传入 `font` 应与场景的 `theme.font` 相同。长图名超过 30 字按正文级字号处理，
+蓝色出处可保留短图注字号。列表项若用 `copy_ref`，同时提供完全一致的批准文案以计算折行。
+`wrap_lines` 保存换行几何，保持绑定的原始文案。显式行内公式保留原 TeX，由 PowerPoint 完成最终换行。
+
+新增 `cn-academic-numbered-band` 使用左实心章号、右上机构位、实绿或橄榄底栏与独立页码格，
+可设 `chrome_options.section_number`、`chapter_color`、`footer_bar_color`、`page_cell_color`、
+`logo_right` 或 `org_right`。 `cn-lab-crimson` 保留砖红分割线和渐变底栏，可加右上 `logo_right`、
+左下 `logo_footer` 及页级 `subtitle`。 `cn-defense-nav` 可用
+`nav_active_style:"solid"`、`nav_active_color`、`nav_separators:true` 做实心反白导航。
+科研字体和强调可沿用红标 `#890101`、浅蓝定位条 `#DAE3F3` 与墨色正文 `#182738`。
+深红小节牌、证据栏头和骑边标牌采用可编辑的圆角矩形，圆角半径取短边约 16%。
+独立标牌按标牌文字的实际字宽定宽，矩阵与并列图证的栏头仍对齐图槽。页眉章号块、页脚底带与通栏结论条沿用直角。
+
+从 `Total-pipe/` 生成九页高密度演示，包含 3×3 图证矩阵、4×4 工艺图链、长读图列表及虚线槽：
+
+```powershell
+python -m agent.chrome_presets showcase --suite photo-layouts --out builds/photo-layouts
+python -m agent.page_scene_qa check --spec builds/photo-layouts/photo_layouts_showcase.page_scene.json
+```
 
 ## 页级原生预览
 

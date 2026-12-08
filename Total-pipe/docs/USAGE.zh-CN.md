@@ -35,7 +35,8 @@ IR 提交前可用 `advance(preflight=true, artifact_kind="deck_ir", artifact_pa
 页面审读后提交 `work/page_scene.json` 或 `work/` 下其他草稿；工具会写入规范化绑定及 recipe 展开结果，
 相对图片路径以草稿所在目录解析并固化，图像变化使检查点失效。全部可见文案须逐项匹配本页批准文本，
 包括 recipe 标签、表格与图表文字；要改文案先回退设计重审。该路径的交付边界是 candidate 与原生验收证据，
-详细流程见 [PageScene](page-scene.md)。
+在设计与场景阶段可从 `optional_design_menu` 按关系选择双维证据矩阵、并列图证、局部放大、
+多阶段工艺、里程碑时间轴或核心辐射等预设。展示命令和具体参数见 [PageScene 学术版型](page-scene.md#照片提取的学术版型)。
 
 ## 1. 输入、工作目录与产物
 

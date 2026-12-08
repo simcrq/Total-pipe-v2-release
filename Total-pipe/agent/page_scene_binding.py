@@ -127,11 +127,14 @@ def _object_text(obj, bindings):
     return text if isinstance(text, str) else ''
 
 
-def _visible_texts(page, bindings, equations=None):
+def _visible_texts(page, bindings, equations=None, spec=None):
     """Enumerate author-controlled text actually rendered, including nested objects."""
     yield _resolve_field(page, 'title', bindings)
     yield _resolve_field(page, 'take', bindings)
     yield page.get('section') or ''
+    from .chrome_presets import resolve_chrome
+    if resolve_chrome(spec or {}, page) == 'cn-lab-crimson' and _resolve_field(page, 'title', bindings):
+        yield (page.get('chrome_options') or {}).get('subtitle') or ''
     for obj in _walk_objects(page.get('objects')):
         if obj.get('type') == 'list':
             for item in obj.get('items') or []:
@@ -233,7 +236,8 @@ def _resolve_field(page, key, bindings):
 
 
 def image_paths(scene):
-    paths = []
+    from .chrome_presets import chrome_asset_fields
+    paths = [Path(options[field]) for options, field in chrome_asset_fields(scene)]
     for page in scene.get('pages') or []:
         for obj in _walk_objects(page.get('objects')):
             if obj.get('type') == 'image' and obj.get('path'):
@@ -252,9 +256,9 @@ def _image_path(obj, base):
     return str(path.resolve())
 
 
-def _collect_used(page, bindings, equations=None):
+def _collect_used(page, bindings, equations=None, spec=None):
     # Count rendered text, not an arbitrary copy_ref on an image or container.
-    visible = {text for text in _visible_texts(page, bindings, equations) if text}
+    visible = {text for text in _visible_texts(page, bindings, equations, spec) if text}
     return {ref for ref, text in bindings.items() if text and text in visible}
 
 
@@ -308,6 +312,7 @@ def _canonical_pages(value, design_pages, bindings, allow_partial, svg_root=None
 
 def _bind_topic_scene(value, work, request, source_dir, allow_partial):
     from .topic import check_design
+    from .chrome_presets import resolve_chrome_assets
 
     try:
         design = read(work/'page_design.json')
@@ -317,6 +322,7 @@ def _bind_topic_scene(value, work, request, source_dir, allow_partial):
 
     bindings = copy_bindings(design)
     canonical, plans = _canonical_pages(value, design['pages'], bindings, allow_partial, work)
+    resolve_chrome_assets(canonical, source_dir or work)
     canonical.setdefault('deck_id', design['deck_id'])
     canonical['bindings'] = bindings
     canonical['provenance'] = {'schema_version': '1.0', 'mode': 'topic', 'design_sha256': digest(design)}
@@ -350,6 +356,7 @@ def bind(value, work, request=None, source_dir=None, *, allow_partial=False):
         return _bind_topic_scene(value, work, request, source_dir, allow_partial)
 
     from .adapters import load_design, Failure
+    from .chrome_presets import resolve_chrome_assets
     try:
         design = load_design(work)
     except Failure as error:
@@ -378,6 +385,7 @@ def bind(value, work, request=None, source_dir=None, *, allow_partial=False):
                     f'{page.get("id")}: the approved design contains supplement copy, '
                     'but this job did not enable supplement content.')
     canonical, design_pages = _canonical_pages(value, design_pages, bindings, allow_partial, work)
+    resolve_chrome_assets(canonical, source_dir or work)
     known_numbers = _numbers(_corpus(design, story, evidence))
     report = {'schema_version': '1.0', 'design_sha256': digest(design),
               'copy_refs': len(bindings), 'pages': [], 'issues': []}
@@ -432,7 +440,7 @@ def bind(value, work, request=None, source_dir=None, *, allow_partial=False):
         if equations.keys() - realized:
             raise SceneBindingError('PAGE_SCENE_COPY_MISSING',
                                     f'{pid}: realize reviewed standalone equations as native formula objects.')
-        used = _collect_used(page, bindings, equations)
+        used = _collect_used(page, bindings, equations, canonical)
         # A page-scoped alias such as P1.title refers to the approved copy id
         # p1-title; count either spelling for the visibility obligation.
         aliases = {item.get('id'): f'{pid}.{item.get("id")}' for item in copies}
@@ -466,7 +474,7 @@ def bind(value, work, request=None, source_dir=None, *, allow_partial=False):
             evidence_refs = list(evidence_refs)
         # Only visible prose can introduce a new numeric claim.  Source labels
         # and figure identities are provenance, not scientific assertions.
-        visible_texts = [text for text in _visible_texts(page, bindings, equations) if text]
+        visible_texts = [text for text in _visible_texts(page, bindings, equations, canonical) if text]
         visible = '\n'.join(visible_texts)
         unknown = sorted(_numbers(visible) - known_numbers)
         if unknown:

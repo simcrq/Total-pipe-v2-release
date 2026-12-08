@@ -79,6 +79,25 @@ def is_topic_scene(spec):
     return isinstance(provenance, dict) and provenance.get('mode') == 'topic'
 
 
+def apply_wrap_lines(text, lines):
+    """Apply line geometry while preserving the approved copy."""
+    if lines is None:
+        return text
+    if (not isinstance(lines, list) or not lines
+            or any(not isinstance(line, str) or not line.strip() or line.splitlines() != [line]
+                   for line in lines)):
+        raise ValueError('wrap_lines must preserve the resolved visible text')
+    remaining = text
+    for line in lines:
+        remaining = remaining.lstrip()
+        if not remaining.startswith(line):
+            raise ValueError('wrap_lines must preserve the resolved visible text')
+        remaining = remaining[len(line):]
+    if remaining.strip():
+        raise ValueError('wrap_lines must preserve the resolved visible text')
+    return '\v'.join(lines)
+
+
 class Renderer:
     def __init__(self, spec, spec_path, bindings=None):
         self.spec = spec
@@ -102,13 +121,13 @@ class Renderer:
 
     def resolve_text(self, obj):
         if obj.get('text') is not None:
-            return obj['text']
-        ref = obj.get('copy_ref')
-        if ref is not None:
-            if ref not in self.bindings:
+            value = obj['text']
+        else:
+            ref = obj.get('copy_ref')
+            if ref is not None and ref not in self.bindings:
                 raise ValueError('unresolved copy_ref: %s' % ref)
-            return self.bindings[ref]
-        return ''
+            value = self.bindings[ref] if ref is not None else ''
+        return apply_wrap_lines(value, obj.get('wrap_lines'))
 
     def page_text(self, page, field):
         ref = page.get(field + '_ref')
@@ -203,7 +222,9 @@ class Renderer:
                     buChar.set('char', marker)
                 else:
                     etree.SubElement(pPr, qn('a:buNone'))
-            item_text = self.resolve_text(item) if item.get('copy_ref') else item.get('text', '')
+            item_text = (apply_wrap_lines(self.resolve_text({'copy_ref': item['copy_ref']}),
+                                          item.get('wrap_lines')) if item.get('copy_ref')
+                         else self.resolve_text(item))
             self.add_rich_runs(p, item_text, size, color,
                                bool(item.get('bold', obj.get('bold', False))), False,
                                item.get('emphasis') or obj.get('emphasis'),
@@ -236,6 +257,13 @@ class Renderer:
     def add_rich_runs(self, paragraph, text, size, color, bold=False, italic=False,
                       emphasis=None, emphasis_color=None, *, subscripts_only=False):
         """Render explicit math and inferred subscript symbols inside native paragraphs."""
+        if '\v' in text:
+            for index, line in enumerate(text.split('\v')):
+                if index:
+                    paragraph.add_line_break()
+                self.add_rich_runs(paragraph, line, size, color, bold, italic, emphasis, emphasis_color,
+                                   subscripts_only=subscripts_only)
+            return
         from totalpipe_layout.inline_math import InlineMathError, parse_inline
         try:
             spans = parse_inline(text, subscripts_only=subscripts_only or ('$' not in text and '\\(' not in text))
@@ -252,6 +280,9 @@ class Renderer:
                 run = paragraph.add_run()
                 run.text = piece
                 run.font.name = self.font
+                properties = run._r.get_or_add_rPr()
+                east_asian = etree.SubElement(properties, qn('a:ea'))
+                east_asian.set('typeface', self.font)
                 run.font.size = Pt(size)
                 run.font.bold = bool(bold or hit)
                 run.font.italic = italic
@@ -331,6 +362,8 @@ class Renderer:
             'chevron': MSO_SHAPE.CHEVRON,
         }
         sh = slide.shapes.add_shape(shape_map.get(kind, MSO_SHAPE.RECTANGLE), Inches(x), Inches(y), Inches(w), Inches(h))
+        if kind == 'rounded' and 'corner_ratio' in obj:
+            sh.adjustments[0] = obj['corner_ratio']
         fill = obj.get('fill', 'none')
         if fill == 'none':
             sh.fill.background()
@@ -369,6 +402,11 @@ class Renderer:
         ln.line.width = Pt(obj.get('stroke_width', 1.2))
         if obj.get('dash'):
             ln.line.dash_style = 4
+        if obj.get('arrow_end'):
+            arrow = etree.SubElement(ln._element.spPr.get_or_add_ln(), qn('a:tailEnd'))
+            arrow.set('type', 'triangle')
+        if obj.get('arrow_end') or obj.get('flat'):
+            self.flat(ln)
         return ln
 
     def add_image(self, slide, obj):

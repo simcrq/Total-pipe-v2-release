@@ -256,6 +256,8 @@ IR 通过 copy_ref 实现批准文字，程序归档完整记录并绑定 conten
 数据与完整 Schema 见[内容契约](../../docs/content-projection.md)。
 
 若任务显式选择 `page_mode=page_scene`，审读后按 [PageScene](../../docs/page-scene.md) 提交场景。
+按页面的信息关系使用 `optional_design_menu` 中的可选积木，例如双维证据矩阵、并列图证、
+全图到局部、逐阶段工艺和条件分支。图解与原生要点按实测折行确定高度，正文与列表保持至少 16 pt。
 先参考 `page_scene_prompt.json` 中的 `page_catalog[].example_suggestions` 与 `example_lookup.catalog`（`show <id>`），避免仅用保守单列或过简 recipe 造成大片留白（正文带目标覆盖率 45%–75%，`PAGE_SCENE_SPARSE_LAYOUT` 会标注最大空白区）。
 包括 recipe 展开结果在内，所有可见文案须逐项匹配本页批准文本；新增标签、图注、公式或图表文字先回退
 设计重审。可直接提交 `work/page_scene.json`；相对图片路径以提交文件目录为基准，工具保存规范化绑定和

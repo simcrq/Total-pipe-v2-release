@@ -21,6 +21,7 @@
 | `python -m pwf2rpa …` | 在 `pwf2rpa/` 中运行，转换已有 workflow / Story；详见 [适配器说明](pwf2rpa/README.md) |
 
 Deck Compiler 负责最终区域、文字与公式尺寸、几何约束和结构化反馈，使用 OfficeCLI 写入 PPTX。PageScene 使用 python-pptx 写入显式页面对象。
+PageScene 的[学术版型](docs/page-scene.md#照片提取的学术版型)支持按证据矩阵、并列图证、局部放大、工艺分阶段等叙事关系选择可编辑骨架。
 默认 Agent 的 RPA 阶段仅规范化内容，页面方案由独立 page_design 决定；RPA 独立 CLI 仍可做模板规划。
 Story 2.0 将科学断言与叙事段落分开，scientific_review 后由页面设计1.3分别声明所有权和复用；
 页面源文案实际审读后绑定 content_projection，原生caption及论文图号按语义实现；

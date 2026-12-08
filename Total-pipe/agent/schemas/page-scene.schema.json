@@ -3,6 +3,24 @@
   "title": "Total-pipe PageScene 0.1",
   "type": "object",
   "required": ["schema_version", "deck_id", "theme", "pages"],
+  "$defs": {
+    "chromeOptions": {
+      "type": "object",
+      "properties": {
+        "section_number": {"type": ["string", "integer"]},
+        "chapter_color": {"type": "string"},
+        "page_cell_color": {"type": "string"},
+        "nav_active_style": {"enum": ["underline", "solid"]},
+        "nav_active_color": {"type": "string"},
+        "nav_text_color": {"type": "string"},
+        "nav_separators": {"type": "boolean"},
+        "subtitle": {"type": "string"},
+        "logo_footer": {"type": "string"}
+      }
+    },
+    "wrapLines": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1},
+                  "description": "Measured visual lines of exactly the resolved text; rendered as native soft breaks."}
+  },
   "properties": {
     "schema_version": {"const": "0.1"},
     "deck_id": {"type": "string", "minLength": 1},
@@ -19,10 +37,10 @@
         "light": {"type": "string"},
         "chrome": {
           "type": "string",
-          "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar", "cn-lab-crimson", "cn-journal-club"],
+          "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar", "cn-lab-crimson", "cn-journal-club", "cn-academic-numbered-band"],
           "description": "Deck-wide header/footer chrome preset id. Omit or use 'default' for built-in header."
         },
-        "chrome_options": {"type": "object"}
+        "chrome_options": {"$ref": "#/$defs/chromeOptions"}
       }
     },
     "bindings": {
@@ -46,9 +64,9 @@
           "id": {"type": "string", "pattern": "\\S"},
           "chrome": {
             "type": "string",
-            "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar", "cn-lab-crimson", "cn-journal-club"]
+            "enum": ["default", "none", "cn-defense-centered", "cn-defense-nav", "academic-minimal", "journal-editorial", "engineering-logo", "clean-left-bar", "cn-lab-crimson", "cn-journal-club", "cn-academic-numbered-band"]
           },
-          "chrome_options": {"type": "object"},
+          "chrome_options": {"$ref": "#/$defs/chromeOptions"},
           "title_align": {"type": "string", "enum": ["left", "center", "right"]},
           "citation": {"type": "string"},
           "recipe": {"type": "string"},
@@ -75,7 +93,10 @@
                 "type": {"enum": ["text", "list", "image", "shape", "line", "table", "group", "formula", "path", "chart"]},
                 "box": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
                 "role": {"enum": ["body", "label", "caption", "note"]},
-                "text": {"type": "string"},
+                "text": {"type": "string", "description": "A vertical tab encodes a native in-paragraph soft break."},
+                "arrow_end": {"type": "boolean", "description": "Draw a native arrowhead at the endpoint of a line object."},
+                "flat": {"type": "boolean", "description": "Remove inherited decoration from a connector."},
+                "wrap_lines": {"$ref": "#/$defs/wrapLines"},
                 "copy_ref": {"type": "string"},
                 "emphasis": {"type": "array", "items": {"type": "string"}},
                 "emphasis_color": {"type": "string"},
@@ -87,7 +108,8 @@
                 "valign": {"enum": ["top", "middle", "bottom"]},
                 "line_spacing": {"type": "number"},
                 "bullet": {"type": "boolean"},
-                "items": {"type": "array", "items": {"type": "object"}},
+                "items": {"type": "array", "items": {"type": "object",
+                          "properties": {"wrap_lines": {"$ref": "#/$defs/wrapLines"}}}},
                 "bullet_style": {
                   "enum": [
                     "dot", "dash", "square", "square_sm", "diamond", "hollow_square", "check", "arrow", "none",
@@ -104,6 +126,8 @@
                 "path": {"type": "string"},
                 "fit": {"enum": ["contain", "cover"]},
                 "shape": {"enum": ["rect", "rounded", "oval", "arrow", "chevron"]},
+                "corner_ratio": {"type": "number", "minimum": 0, "maximum": 0.5,
+                                 "description": "Radius adjustment relative to the short side of a rounded rectangle."},
                 "fill": {"type": "string"},
                 "stroke": {"type": "string"},
                 "stroke_width": {"type": "number"},

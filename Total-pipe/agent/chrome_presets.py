@@ -24,6 +24,7 @@ from pptx.util import Inches, Pt
 
 PAGE_W, PAGE_H = 13.333, 7.5
 MARGIN = 0.72
+BADGE_CORNER_RATIO = 0.16
 
 CHROME_CATALOG = [
     {
@@ -91,6 +92,16 @@ CHROME_CATALOG = [
         'body_box': [0.72, 1.02, 11.893, 5.98],
     },
 ]
+
+CHROME_CATALOG.append({
+    'id': 'cn-academic-numbered-band',
+    'name': '实心章号与分色页码底栏',
+    'style': 'numbered-academic',
+    'tags': ['章号', '实色底栏', '页码格', '科研汇报'],
+    'summary': '左实心方章标与单行标题同轴，右上保留机构位，底部实色栏与独立页码格。',
+    'body_box': [0.50, 1.03, 12.333, 5.88],
+})
+
 
 CHROME_BY_ID = {item['id']: item for item in CHROME_CATALOG}
 VALID_CHROME_IDS = ('default', 'none', *CHROME_BY_ID.keys())
@@ -192,14 +203,14 @@ LIST_BLOCK_CATALOG = [
         'name': '虚线分框 + 居中深红骑边标牌',
         'logic': '分组文献归类 / 阶段性已完成实验汇总',
         'tags': ['虚线框', '骑边标牌', '引用文献', '实验进展', 'dashed', 'groups'],
-        'summary': '复刻经典虚线边框浅白底分框，居中深红圆角标牌骑跨上边框；支持单组大框列表或 2–3 组堆叠文献分类（左文献 + 右要点/课题组）。',
+        'summary': '深红标牌骑跨虚线/细实线框，可居中或偏左；可分组放文献、原生列表和图证。',
     },
     {
         'id': 'taxonomy-branch-list',
         'name': '总-分树状分类 + 年份/属性标签',
         'logic': '研究方向分类 / 技术路线谱系与时间演进',
         'tags': ['分类', '树状图', '技术路线', '年份标签', 'taxonomy', 'branch'],
-        'summary': '左侧深红圆角总标通过树状分叉线连接右侧 4–5 条原生 3D 箭头分类项，每项尾部附浅蓝圆角年份/属性标签。',
+        'summary': '保留总标、条目和年份标，或用带条件短标的两级决策分支。',
     },
     {
         'id': 'three-col-flow',
@@ -244,6 +255,46 @@ LIST_BLOCK_CATALOG = [
         'summary': '复刻非均匀 S06：顶行深红标牌配同行核心设问，中排 2–3 张并列机理图与对齐图注，底部全宽 3D 箭头解读 + 居中深红粗体总括结论。',
     },
 ]
+
+LIST_BLOCK_CATALOG.extend([
+    {
+        'id': 'evidence-matrix', 'name': '双维度实验图与对齐判读',
+        'logic': '工况 × 样品或指标 → 分行分列读图',
+        'tags': ['证据矩阵', '工况', '显微图', '测试曲线'],
+        'summary': '共享条件栏头和行标；右跨行、同行或底通栏配原生列表，图槽按列对齐。',
+    },
+    {
+        'id': 'parallel-evidence-columns', 'name': '并列路线各配图证',
+        'logic': '两三条路线按同维度对照，各有图证与结论',
+        'tags': ['同维对照', '独立图注', '实心栏头'],
+        'summary': '两到三列实心栏头、等高图槽、独立图注与原生读图列表。',
+    },
+    {
+        'id': 'figure-detail-callout', 'name': '全图选区与局部放大',
+        'logic': '全图定位 → 对应局部 → 判读',
+        'tags': ['局部放大', '双虚线', '结构示意'],
+        'summary': '左侧全图选区以双虚线对应右侧放大证据；虚线与选区可原生编辑。',
+    },
+    {
+        'id': 'staged-process-lanes', 'name': '多阶段工艺与逐帧截面',
+        'logic': '工艺分阶段 → 每阶段逐帧演进 → 共享图例',
+        'tags': ['多阶段工艺', '截面', '泳道'],
+        'summary': '左阶段轴，右侧多行截面图链；原生箭头连接相邻工序。',
+    },
+    {
+        'id': 'milestone-timeline', 'name': '里程碑时间轴及现场证据',
+        'logic': '显式时间或当前进度 → 同列证据或当步内容',
+        'tags': ['里程碑', '时间轴', '状态'],
+        'summary': '可用顶、中、底时间轴；实点、强调点、空点对应已完成、当前、待办。',
+    },
+    {
+        'id': 'hub-and-spoke', 'name': '核心装置与辐射要点',
+        'logic': '同一核心 → 多个独立用途、要素或理由',
+        'tags': ['中心辐射', '核心装置', '多应用'],
+        'summary': '中心主图两侧连接 2–6 个短图文要点，强调无固定先后的归属。',
+    },
+])
+
 
 LIST_BLOCK_BY_ID = {item['id']: item for item in LIST_BLOCK_CATALOG}
 
@@ -292,14 +343,14 @@ LOGIC_LAYOUT_CATALOG = [
     },
     {
         'logic': '分组文献归类 / 已完成实验汇总',
-        'when': '按主题整理多篇参考文献，或汇报本周已完成实验清单',
+        'when': '按主题整理参考文献、已完成实验清单，或将组内图证和判读归于同一骑边标牌',
         'chrome': 'cn-lab-crimson',
         'block': 'dashed-badge-groups',
         'notes': '居中深红圆角标牌骑跨在虚线框上边框，视觉归属感极强。',
     },
     {
         'logic': '总-分方向分类 + 时间演进',
-        'when': '综述某领域的 4–5 种设计/技术路线分类并标注提出年份或属性',
+        'when': '概览技术路线类别与年份，或按分支条件选择下一步实验动作',
         'chrome': 'cn-lab-crimson',
         'block': 'taxonomy-branch-list',
         'notes': '左侧深红总标 + 树状分叉线 + 右侧原生 3D 箭头与浅蓝年份标。',
@@ -349,15 +400,40 @@ LOGIC_LAYOUT_CATALOG = [
 ]
 
 
+LOGIC_LAYOUT_CATALOG.extend([
+    {'logic': '证据矩阵 / 工况 × 样品或测量项', 'when': '实验图和曲线同时按两个维度横纵比较',
+     'chrome': 'cn-lab-crimson', 'block': 'evidence-matrix',
+     'notes': '共享标牌和行列基准；判读可在右侧、各行或底部。'},
+    {'logic': '同维对照 / 两三条并行路线各有图证', 'when': '各路线同时有自己的图证、图注与读图',
+     'chrome': 'cn-defense-nav', 'block': 'parallel-evidence-columns',
+     'notes': '实心栏头与图证、图注、读图分层对齐。'},
+    {'logic': '全图定位 → 局部放大', 'when': '整体结构中有一个明确的局部区域需要放大',
+     'chrome': 'cn-journal-club', 'block': 'figure-detail-callout',
+     'notes': '全图选区与局部以双虚线对应。'},
+    {'logic': '多阶段工艺 / 多帧截面泳道', 'when': '多阶段制程且每个阶段有多帧截图',
+     'chrome': 'cn-lab-crimson', 'block': 'staged-process-lanes',
+     'notes': '左阶段轴、右多帧逐步推进，共享图例。'},
+    {'logic': '里程碑时间轴 / 当前进度', 'when': '时间或状态是例证及跟进内容的共同索引',
+     'chrome': 'cn-academic-numbered-band', 'block': 'milestone-timeline',
+     'notes': '按证据和跟进内容选轴位置；已完成、当前和待办可从节点样式读取。'},
+    {'logic': '中心辐射 / 核心装置到多应用', 'when': '同一核心对应多个独立理由、要素或用法',
+     'chrome': 'cn-academic-numbered-band', 'block': 'hub-and-spoke',
+     'notes': '中心图连接左右要点；纯层级分类继续用分类积木。'},
+])
+
+
 def recommend_layout_by_logic(query, limit=4):
     """Recommend authentic (chrome, block) presets based on narrative logic keywords."""
     tokens = [t.lower() for t in (query or '').split() if t.strip()]
     if not tokens:
         return LOGIC_LAYOUT_CATALOG[:limit]
     scored = []
+    phrase = ' '.join(tokens)
     for item in LOGIC_LAYOUT_CATALOG:
         hay = ' '.join([item['logic'], item['when'], item['block'], item['notes']]).lower()
         score = sum(2 if tok in item['logic'].lower() or tok in item['block'].lower() else (1 if tok in hay else 0) for tok in tokens)
+        if phrase in item['logic'].lower() or phrase == item['block']:
+            score += 3
         if score > 0:
             scored.append((score, item))
     scored.sort(key=lambda pair: (-pair[0], pair[1]['block']))
@@ -374,6 +450,7 @@ def _crimson_badge(x, y, text, *, h=0.40, w=None, fill='#890101', size=16.0):
     return {
         'type': 'shape',
         'shape': 'rounded',
+        'corner_ratio': BADGE_CORNER_RATIO,
         'box': [x, y, bw, h],
         'fill': fill,
         'text': str(text),
@@ -450,11 +527,46 @@ def build_open_list_block(
     inset_figure=None,
     question='',
     conclusion='',
+    rows=None,
+    stages=None,
+    milestones=None,
+    branches=None,
+    layout_options=None,
+    font='Microsoft YaHei',
 ):
     """Generate PageScene object list for an approved non-AI / authentic lab layout block preset."""
     if preset_id not in LIST_BLOCK_BY_ID:
         raise ValueError(f'Unknown list block preset: {preset_id!r}. Valid: {", ".join(LIST_BLOCK_BY_ID)}')
     bx, by, w, h = (float(v) for v in box)
+    box = (bx, by, w, h)
+    opts = layout_options or {}
+    if preset_id in ('evidence-matrix', 'parallel-evidence-columns', 'figure-detail-callout',
+                     'staged-process-lanes', 'milestone-timeline', 'hub-and-spoke',
+                     'dashed-badge-groups', 'taxonomy-branch-list'):
+        from . import photo_layouts
+
+    if preset_id == 'evidence-matrix':
+        return photo_layouts.evidence_matrix(box, rows, font, items=items, conclusion=conclusion, **opts)
+    if preset_id == 'parallel-evidence-columns':
+        return photo_layouts.parallel_evidence(box, columns, font, conclusion=conclusion)
+    if preset_id == 'figure-detail-callout':
+        return photo_layouts.figure_detail(box, main_figure, inset_figure, font, items=items, **opts)
+    if preset_id == 'staged-process-lanes':
+        return photo_layouts.process_lanes(box, stages, font, **opts)
+    if preset_id == 'milestone-timeline':
+        return photo_layouts.milestone_timeline(box, milestones, font, main_figure=main_figure,
+                                               items=items, **opts)
+    if preset_id == 'hub-and-spoke':
+        return photo_layouts.hub_and_spoke(box, main_figure, columns, font, conclusion=conclusion)
+    if preset_id == 'dashed-badge-groups':
+        group_specs = groups or [{'tag': title or '已完成实验', 'items': items or []}]
+        unresolved = any(isinstance(item, dict) and item.get('copy_ref') and not item.get('text')
+                         for group in group_specs for key in ('items', 'refs', 'notes')
+                         for item in group.get(key) or [])
+        if not unresolved or any({'figure', 'dash', 'tag_align'} & group.keys() for group in group_specs):
+            return photo_layouts.measured_groups(box, group_specs, font, bullet_style=bullet_style)
+    if preset_id == 'taxonomy-branch-list' and branches:
+        return photo_layouts.decision_tree(box, root_label or title or '研究方向分类', branches, font)
     objs = []
     if preset_id == 'top-rule-square':
         objs.extend([
@@ -726,7 +838,7 @@ def build_open_list_block(
                 'color': '#44546A', 'valign': 'top', 'line_spacing': 1.18, 'role': 'body',
             })
     elif preset_id == 'dashed-badge-groups':
-        # Faithful to 等离子体 S08 / 02_周 S12: Dashed-border #FBFBFB boxes with centered #890101 badge straddling top edge
+        # Unresolved legacy copy_ref inputs can only reserve space until scene binding.
         grp_list = groups or [{'tag': title or '已完成实验', 'items': items or []}]
         n = max(1, len(grp_list))
         weights = [max(1.2, len(g.get('items') or g.get('refs') or []) + 0.8) for g in grp_list]
@@ -1087,6 +1199,28 @@ def resolve_chrome_options(spec, page):
     return opts
 
 
+def chrome_asset_fields(spec):
+    """Yield the option dictionaries and fields for active chrome images."""
+    theme_options = (spec.get('theme') or {}).get('chrome_options') or {}
+    seen = set()
+    for page in spec.get('pages', []):
+        chrome = resolve_chrome(spec, page)
+        keys = ('logo_right', 'logo_footer') if chrome == 'cn-lab-crimson' else (
+            ('logo_right',) if chrome in ('cn-academic-numbered-band', 'engineering-logo') else ())
+        page_options = page.get('chrome_options') or {}
+        for key in keys:
+            opts = page_options if key in page_options else theme_options
+            identity = id(opts), key
+            if opts.get(key) and identity not in seen:
+                seen.add(identity)
+                yield opts, key
+
+
+def resolve_chrome_assets(spec, base):
+    for options, field in chrome_asset_fields(spec):
+        options[field] = str((Path(base) / Path(options[field])).resolve())
+
+
 def chrome_body_box(spec, page):
     """Return [x, y, w, h] safe body box for whitespace / QA checks."""
     cid = resolve_chrome(spec, page)
@@ -1158,6 +1292,16 @@ def _draw_footer(renderer, slide, page, index, total, opts, *, show_rule=True, r
                           renderer._rgb(opts.get('footer_color', '#5E7084')), False, align=PP_ALIGN.RIGHT)
 
 
+def _chrome_logo(renderer, slide, value, box):
+    if not value:
+        return False
+    path = renderer.spec_path.parent / Path(value)
+    if not path.is_file():
+        return False
+    renderer.add_image(slide, {'path': str(path.resolve()), 'box': box, 'fit': 'contain'})
+    return True
+
+
 def render_chrome(renderer, slide, page, index, total):
     """Render header & footer for a non-default chrome preset. Returns True if handled."""
     cid = resolve_chrome(renderer.spec, page)
@@ -1174,6 +1318,44 @@ def render_chrome(renderer, slide, page, index, total):
     title_color = renderer._rgb(opts.get('title_color', '#002060'))
     line_primary = renderer._rgb(opts.get('line_color', '#0070C0'))
     line_secondary = renderer._rgb(opts.get('line_secondary', '#BFBFBF'))
+
+    if cid == 'cn-academic-numbered-band':
+        pad = 0.50
+        chapter_color = renderer._rgb(opts.get('chapter_color', '#8A4A2F'))
+        footer_color = renderer._rgb(opts.get('footer_bar_color', '#24684E'))
+        title_ink = renderer._rgb(opts.get('title_color', '#182738'))
+        white = renderer._rgb('#FFFFFF')
+        chapter = str(opts.get('section_number') or section or '')
+        cap_w = 0.72 if len(chapter) <= 2 else 1.07
+        has_org = _chrome_logo(renderer, slide, opts.get('logo_right'), [10.28, 0.18, 2.53, 0.58])
+        if not has_org and opts.get('org_right'):
+            renderer.add_text(slide, 10.28, 0.31, 2.53, 0.26, str(opts['org_right']), 12, title_ink,
+                              True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+            has_org = True
+        _rect(slide, pad, 0.22, cap_w, 0.54, chapter_color)
+        if chapter:
+            renderer.add_text(slide, pad + 0.04, 0.25, cap_w - 0.08, 0.48, chapter, 16, white, True,
+                              align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        tx = pad + cap_w + 0.18
+        if title:
+            title_w = (10.08 if has_org else PAGE_W - pad) - tx
+            renderer.add_text(slide, tx, 0.18, title_w, 0.58, title, page.get('title_size', 27),
+                              title_ink, True, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        _rect(slide, pad, 0.83, PAGE_W - 2 * pad, 0.024, chapter_color)
+        if page.get('footer') is not False:
+            page_w = 0.70
+            _rect(slide, pad, 7.02, PAGE_W - 2 * pad - page_w, 0.42, footer_color)
+            _rect(slide, PAGE_W - pad - page_w, 7.02, page_w, 0.42,
+                  renderer._rgb(opts.get('page_cell_color', '#8A4A2F')))
+            foot = page.get('footer_text') or opts.get('footer_left')
+            if foot:
+                renderer.add_text(slide, pad + 0.15, 7.07, 9.3, 0.32, str(foot), 11.5, white,
+                                  valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+            numeral = _fmt_page_num(page, index, total, {'page_number_style': 'n', **opts})
+            if numeral:
+                renderer.add_text(slide, PAGE_W - pad - page_w, 7.07, page_w, 0.32, numeral, 12,
+                                  white, True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+        return True
 
     if cid == 'cn-defense-centered':
         if title:
@@ -1193,6 +1375,9 @@ def render_chrome(renderer, slide, page, index, total):
     if cid == 'cn-defense-nav':
         # Slim top navigation bar highlighting current chapter
         nav_h = 0.38
+        filled = opts.get('nav_active_style') == 'solid'
+        nav_ink = renderer._rgb(opts.get('nav_text_color', '#6B7C93'))
+        active_bg = renderer._rgb(opts.get('nav_active_color', '#8A4C35'))
         _rect(slide, 0.0, 0.0, PAGE_W, nav_h, renderer._rgb(opts.get('nav_bg', '#EFF3F8')))
         _rect(slide, 0.0, nav_h, PAGE_W, 0.012, renderer._rgb('#D4DFEA'))
         sections = opts.get('sections') or ([section] if section else ['01 背景', '02 方法', '03 结果', '04 总结'])
@@ -1200,10 +1385,16 @@ def render_chrome(renderer, slide, page, index, total):
         for si, label in enumerate(sections):
             sx = MARGIN + si * slot_w
             active = bool(section and (section == label or section in label or label in section))
-            col = title_color if active else renderer._rgb('#6B7C93')
+            col = title_color if active else nav_ink
+            if active and filled:
+                _rect(slide, sx, 0, slot_w, nav_h, active_bg)
+                col = renderer._rgb('#FFFFFF')
+            if si and opts.get('nav_separators'):
+                _rect(slide, sx, 0.02, 0.012, nav_h - 0.04,
+                      renderer._rgb(opts.get('line_secondary', '#D4DFEA')))
             renderer.add_text(slide, sx, 0.04, slot_w, 0.30, str(label), 11.5, col, active,
                               align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
-            if active:
+            if active and not filled:
                 _rect(slide, sx + slot_w * 0.16, nav_h - 0.036, slot_w * 0.68, 0.036, line_primary)
         if title:
             t_size = page.get('title_size', 28.0)
@@ -1284,17 +1475,27 @@ def render_chrome(renderer, slide, page, index, total):
         t_align = {'center': PP_ALIGN.CENTER, 'right': PP_ALIGN.RIGHT}.get(t_align_str, PP_ALIGN.LEFT)
         if title:
             t_size = page.get('title_size', 26.0)
-            renderer.add_text(slide, MARGIN, 0.22, PAGE_W - 2 * MARGIN, 0.56,
+            logo = _chrome_logo(renderer, slide, opts.get('logo_right'), [11.52, 0.14, 1.08, 0.60])
+            subtitle = (page.get('chrome_options') or {}).get('subtitle')
+            usable_w = PAGE_W - 2 * MARGIN - (1.20 if logo else 0)
+            title_w = usable_w if not subtitle else usable_w * 0.62
+            renderer.add_text(slide, MARGIN, 0.22, title_w, 0.56,
                               title, t_size, lab_title_col, True,
                               align=t_align, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+            if subtitle:
+                renderer.add_text(slide, MARGIN + title_w + 0.12, 0.33, usable_w - title_w - 0.12, 0.36,
+                                  str(subtitle), 14.5, lab_title_col, False,
+                                  valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
         _rect(slide, MARGIN, 0.89, PAGE_W - 2 * MARGIN, 0.024, crimson_line)
         if page.get('footer') is not False:
             bar_hex = opts.get('footer_bar_color', '#B42E13')
             _grad_rect(slide, 0.0, 7.15, PAGE_W, 0.35, bar_hex, alpha_right=10000, alpha_left=100000)
             left_text = page.get('footer_text') or opts.get('footer_left') or ''
             mid_text = opts.get('footer_mid') or ''
+            footer_logo = _chrome_logo(renderer, slide, opts.get('logo_footer'), [0.20, 7.19, 0.27, 0.27])
             if left_text:
-                renderer.add_text(slide, 0.45, 7.18, 4.10, 0.28, str(left_text), 11.5,
+                footer_start = 0.55 if footer_logo else 0.45
+                renderer.add_text(slide, footer_start, 7.18, 4.55 - footer_start, 0.28, str(left_text), 11.5,
                                   renderer._rgb(opts.get('footer_left_color', '#FFFFFF')), False,
                                   align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
             if mid_text:
@@ -2045,7 +2246,7 @@ def main():
     p_showc = sub.add_parser('showcase')
     p_showc.add_argument('--out', required=True)
     p_showc.add_argument('--logo', default=None)
-    p_showc.add_argument('--suite', choices=('all', 'lab-crimson'), default='all')
+    p_showc.add_argument('--suite', choices=('all', 'lab-crimson', 'photo-layouts'), default='all')
     args = parser.parse_args()
 
     if args.cmd == 'list':
@@ -2063,7 +2264,12 @@ def main():
     elif args.cmd == 'showcase':
         out_dir = Path(args.out).resolve()
         out_dir.mkdir(parents=True, exist_ok=True)
-        if args.suite == 'lab-crimson':
+        if args.suite == 'photo-layouts':
+            from .photo_showcase import build_photo_showcase
+            spec_path = out_dir / 'photo_layouts_showcase.page_scene.json'
+            pptx_path = out_dir / 'photo_layouts_showcase.pptx'
+            spec = build_photo_showcase(out_dir)
+        elif args.suite == 'lab-crimson':
             spec_path = out_dir / 'lab_crimson_showcase.page_scene.json'
             pptx_path = out_dir / 'lab_crimson_showcase.pptx'
             spec = build_lab_crimson_showcase_spec()

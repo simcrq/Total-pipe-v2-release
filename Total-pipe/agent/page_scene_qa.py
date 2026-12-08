@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from .page_scene import Renderer, is_topic_scene
+from .page_scene import Renderer, apply_wrap_lines, is_topic_scene
 
 PAGE_W, PAGE_H = 13.333, 7.5
 BODY_FLOOR = 16.0
@@ -70,6 +70,17 @@ def _resolve_item(item, bindings):
     if item.get('copy_ref'):
         return bindings.get(item['copy_ref'])
     return item.get('text', '')
+
+
+def _wrap_error(value, bindings):
+    if value.get('wrap_lines') is not None:
+        text = _resolve_item(value, bindings)
+        if isinstance(text, str):
+            try:
+                apply_wrap_lines(text, value['wrap_lines'])
+            except ValueError as error:
+                return str(error)
+    return None
 
 
 def _is_promoted_long_label(obj, bindings, *, svg_import=False):
@@ -220,6 +231,9 @@ def validate_spec(spec, spec_path):
                         ref = item.get('copy_ref')
                         if ref and ref not in bindings:
                             errors.append('%s/%s: unresolved item copy_ref %s' % (pid, obj.get('id', oi), ref))
+                        wrap_error = _wrap_error(item, bindings)
+                        if wrap_error:
+                            errors.append('%s/%s: %s' % (pid, obj.get('id', oi), wrap_error))
                 else:
                     floor = {'body': BODY_FLOOR, 'label': LABEL_FLOOR, 'caption': CAPTION_FLOOR}.get(role, 10.0)
                     size_val = obj.get('size', 18 if raw_role == 'body' else 12)
@@ -233,6 +247,9 @@ def validate_spec(spec, spec_path):
                             )
                         else:
                             errors.append('%s/%s: %s text below %.1f pt' % (pid, obj.get('id', oi), role, floor))
+                    wrap_error = _wrap_error(obj, bindings)
+                    if wrap_error:
+                        errors.append('%s/%s: %s' % (pid, obj.get('id', oi), wrap_error))
                 if obj.get('copy_ref') and obj['copy_ref'] not in bindings:
                     errors.append('%s/%s: unresolved copy_ref %s' % (pid, obj.get('id', oi), obj['copy_ref']))
                 text_boxes.append((oi, obj.get('id', str(oi)), _box(obj), role))
@@ -431,6 +448,7 @@ def render_spec(spec, spec_path, out):
 
 def preview_page(spec_path, page_id, out_dir):
     """Render one page to a native PowerPoint PDF/PNG and return explicit checks."""
+    from .chrome_presets import resolve_chrome_assets
     spec_path = Path(spec_path)
     spec = json.loads(spec_path.read_text(encoding='utf-8'))
     errors, _ = validate_spec(spec, spec_path)
@@ -460,6 +478,7 @@ def preview_page(spec_path, page_id, out_dir):
             if obj.get('type') == 'group':
                 resolve_images(obj.get('children'))
     resolve_images(one['pages'][0].get('objects'))
+    resolve_chrome_assets(one, spec_path.parent)
     one_path = out_dir/('%s.pagespec.json' % page_id)
     one_path.write_text(json.dumps(one, ensure_ascii=False, indent=2), encoding='utf-8')
     pptx = out_dir/('%s.pptx' % page_id)
@@ -535,6 +554,7 @@ def preview_pages(spec_path, page_ids, out_dir):
     """
     import copy
     from PIL import Image, ImageDraw
+    from .chrome_presets import resolve_chrome_assets
     spec_path = Path(spec_path)
     spec = json.loads(spec_path.read_text(encoding='utf-8'))
     known = [page.get('id') for page in spec.get('pages', [])]
@@ -570,6 +590,7 @@ def preview_pages(spec_path, page_ids, out_dir):
 
             batch_spec = dict(spec)
             batch_spec['pages'] = selected_pages
+            resolve_chrome_assets(batch_spec, spec_path.parent)
             batch_spec_path = out_dir / 'batch.pagespec.json'
             batch_pptx = out_dir / 'batch.pptx'
             batch_pdf = out_dir / 'batch.pdf'
