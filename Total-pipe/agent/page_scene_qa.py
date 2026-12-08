@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from .page_scene import Renderer, apply_wrap_lines, is_topic_scene
+from .page_scene import Renderer, apply_wrap_lines, is_topic_scene, line_endpoints
 
 PAGE_W, PAGE_H = 13.333, 7.5
 BODY_FLOOR = 16.0
@@ -48,6 +48,9 @@ def _flatten_objects(objects, dx=0.0, dy=0.0):
         out = copy.deepcopy(obj)
         if out.get('box') and len(out['box']) == 4:
             out['box'] = [out['box'][0] + dx, out['box'][1] + dy, out['box'][2], out['box'][3]]
+        if out.get('points') and len(out['points']) == 4:
+            p = out['points']
+            out['points'] = [p[0] + dx, p[1] + dy, p[2] + dx, p[3] + dy]
         yield out
 
 
@@ -207,6 +210,24 @@ def validate_spec(spec, spec_path):
         text_boxes = []
         for oi, obj in enumerate(objects):
             typ = obj.get('type')
+            if typ == 'line':
+                pts = obj.get('points')
+                box = obj.get('box')
+                if pts is not None:
+                    if not isinstance(pts, list) or len(pts) != 4:
+                        errors.append('%s/%s: points must have four numbers' % (pid, obj.get('id', oi)))
+                        continue
+                elif not box or len(box) != 4:
+                    errors.append('%s/%s: line requires points or box with four numbers' % (pid, obj.get('id', oi)))
+                    continue
+                x1, y1, x2, y2 = line_endpoints(obj)
+                if abs(x2 - x1) <= 1e-4 and abs(y2 - y1) <= 1e-4:
+                    errors.append('%s/%s: line must have non-zero length' % (pid, obj.get('id', oi)))
+                    continue
+                if (min(x1, x2) < -0.01 or min(y1, y2) < -0.01 or
+                        max(x1, x2) > PAGE_W + 0.01 or max(y1, y2) > PAGE_H + 0.01):
+                    errors.append('%s/%s: line outside page' % (pid, obj.get('id', oi)))
+                continue
             box = obj.get('box')
             if not box or len(box) != 4:
                 errors.append('%s/%s: box must have four numbers' % (pid, obj.get('id', oi)))
@@ -215,7 +236,7 @@ def validate_spec(spec, spec_path):
             if w <= 0 or h <= 0:
                 errors.append('%s/%s: box must have positive size' % (pid, obj.get('id', oi)))
                 continue
-            if typ != 'line' and (x < -0.01 or y < -0.01 or x + w > PAGE_W + 0.01 or y + h > PAGE_H + 0.01):
+            if x < -0.01 or y < -0.01 or x + w > PAGE_W + 0.01 or y + h > PAGE_H + 0.01:
                 errors.append('%s/%s: box outside page' % (pid, obj.get('id', oi)))
             if typ in ('text', 'list'):
                 raw_role = obj.get('role', 'body')

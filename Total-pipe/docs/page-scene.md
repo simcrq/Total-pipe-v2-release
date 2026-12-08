@@ -108,7 +108,7 @@ PageScene 0.1 当前支持：
 - `chrome` / `open_list_blocks` / `logic_layout_guide`（`agent/chrome_presets.py`）：12 套具名页眉页脚、26 条逻辑选型规则及 32 套学术图文/列表积木。设计与场景阶段均通过 `optional_design_menu` 提供；CLI 可用 `python -m agent.chrome_presets list|blocks|logic|showcase`；
 - `group`：**嵌套容器**，子对象 box 相对 group，递归渲染；
 - `image`：论文图/参考图，保持比例，支持 contain/cover；
-- `shape` / `line`：矩形、圆角、椭圆、箭头、连接线；连接线可用 `arrow_end: true` 设原生末端箭头；
+- `shape` / `line`：矩形、圆角、椭圆、箭头、连接线；`line` 的 `box=[x, y, w, h]` 与其他对象语义一致，从 `(x, y)` 画到 `(x+w, y+h)`（允许 `w=0` 或 `h=0`），任意方向/反向折线或箭头可直接传 `points=[x1, y1, x2, y2]`（设 `points` 时可省略 `box`），`arrow_end: true` 设原生末端箭头；
 - `table`：原生表格，支持表头色、强调行、列宽、逐行高度与分组；
 - `path`：**原生 DrawingML 贝塞尔路径**，`view_box` + 绝对 `M/L/C/Q/Z` 命令；
 - `formula`：**原生 OMML 公式**，`copy_ref` 可引用已批准的独立 `$...$` 文案。绑定后 `latex` 经 `totalpipe_layout.formula` 解析；
@@ -295,8 +295,9 @@ python -m agent pagespec-preview --spec work\page_scene.json --page P5 --out-dir
 ```
 
 PageScene native 分支用 PowerPoint 导出 PDF，再按 PageScene box 检查页数、文字越界、
-正文区域文字、列表完整性和字体替换；生成 `native.pdf`、`native.json` 和逐页 PNG
-contact sheet。`review` / `ingest` 仍要求实际 PowerPoint UI 审阅和显式 slide IDs。
+正文区域文字、列表完整性、正文最小字号（与 PageScene 统一的 `16 pt` 门禁）和字体替换；
+结构 QA 校验图片数时同步计入页眉页脚渲染的 `logo_right` / `logo_footer`。
+生成 `native.pdf`、`native.json` 和逐页 PNG contact sheet。`review` / `ingest` 仍要求实际 PowerPoint UI 审阅和显式 slide IDs。
 
 ## 论文模式的密度门禁
 

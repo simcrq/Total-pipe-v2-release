@@ -73,6 +73,38 @@ def _optional_design_menu():
             '实心标牌、浅定位条和骑边框可承载实际分组。正文与列表至少 16 pt，'
             '优先按真实折行紧贴文字，容量不足时扩大图文区或拆页。'
         ),
+        'python_builders': {
+            'summary': (
+                '在 PageScene 实现阶段，面对复杂多区版型或主视觉引导形状时，优先直接导入并调用 '
+                'build_open_list_block() 与 build_visual_anchor() 生成原生可编辑 objects，'
+                '无需全部手写基础矩形与线条。'
+            ),
+            'layout_blocks': {
+                'import': 'from agent.chrome_presets import build_open_list_block, chrome_body_box',
+                'example': 'objs = build_open_list_block("phase-method-matrix", chrome_body_box(spec, page), lead=..., phases=..., columns=...)',
+                'highlights': {
+                    'phase-method-matrix': 'phases=[...], columns=[{title, transition, method, items, figures}], layout_options={focus_column: 1}',
+                    'linked-feedback-panels': 'panels=[{id, area:[x,y,w,h], title, figures, items|steps}], links=[{from, to, via, label, label_at, color}]',
+                    'evidence-composition': 'columns=[{title, figure, text, result?}], layout_options={operators: ["+","="], mode?}',
+                    'decision-tables': 'tables=[{title, col_widths, severity?, rows, group_rows?}], rows=[{difficulty, action}]',
+                    'parallel-evidence-columns': 'columns=[{title, figure|figure_rows, items, question?, color?}], layout_options={header_style:"riding", riding_shape:"pill"|"trapezoid"|"slanted"}',
+                    'milestone-timeline': 'milestones=[{label, span, text, state?, figure|figure_rows, metric?}], layout_options={phase_columns: True}',
+                    'hub-and-spoke': 'main_figure={path|figures}, columns=[[...], [...]], layout_options={modules:[...]}',
+                    'evidence-matrix': 'rows=[{label, figures, items}], layout_options={headers, placement:"right"|"row"|"bottom"}',
+                },
+            },
+            'visual_anchors': {
+                'import': 'from agent.visual_anchors import build_visual_anchor',
+                'example': 'objs = build_visual_anchor("three-sector-central-ring", [5.28, 1.30, 2.78, 2.78], color="#0B4E91")',
+                'ids': [
+                    'header-branch-to-three',
+                    'central-disc-with-ports',
+                    'four-sided-diamond-convergence',
+                    'three-sector-central-ring',
+                    'open-case-frame',
+                ],
+            },
+        },
         'native_lists': 'type="list" 支持 PowerPoint 原生项目符号（dot/square/square_sm/diamond/hollow_square/check/arrow）与自动编号（number/roman/alpha/circle_num/circle_num_outline）及 bullet_color、line_spacing（默认 1.3）。',
     }
 
@@ -233,9 +265,9 @@ def prepare_scene(work, request):
 按页面设计的 ID 和顺序，写出 `work/page_scene.json`。可直接填写标题、正文、标签、表格和公式，
 也可选用 copy_bindings 中的引用。需要时细化文案或调整视觉实现。
 
-- **先参考案例库再排布几何**：查看 `example_lookup.per_page_suggestions` 和 `example_lookup.catalog`，
-  用 `example_lookup.command_prefix` 执行 `show <id>` 打开匹配的示例脚本，参考多区构图、图/表/公式组合与空间比例。
-- 手写对象使用英寸坐标 box。非封面页正文带 `[0.72, 2.20, 11.893, 4.80]` 目标可见覆盖率 **45%–75%**，
+- **先参考案例库与内置图形构建器再排布几何**：查看 `example_lookup.per_page_suggestions`、`example_lookup.catalog` 与 `optional_design_menu.python_builders`。
+  当页面包含阶段×路线矩阵、跨区反馈回路、图证合成等式、风险分级/难点对策表、带图里程碑、中心辐射或主视觉引导形状（一标题分三、中心圆盘六端点、四方菱形、三瓣贝塞尔扇环、开放式缺边矩形）时，**优先直接导入并调用 `agent.chrome_presets.build_open_list_block()` 与 `agent.visual_anchors.build_visual_anchor()`** 生成原生 `objects`（参考 `optional_design_menu.python_builders` 与 `agent/defense_showcase.py`），避免整套都退回手写基础矩形。
+- 手写对象使用英寸坐标 `box=[x, y, w, h]`；`type="line"` 同样遵循 `box=[x, y, w, h]`（从 `(x, y)` 画到 `(x+w, y+h)`，允许 `w=0` 或 `h=0`），需要任意方向/反向折线或箭头时显式传 `points=[x1, y1, x2, y2]`。非封面页正文带 `[0.72, 2.20, 11.893, 4.80]` 目标可见覆盖率 **45%–75%**，
   避免单列稀疏文本或大片空白区（`pagespec-check` 与 `scene_preview` 会检测并报告 `PAGE_SCENE_SPARSE_LAYOUT`）。
 - 使用可编辑的文字、形状、表格、图表、贝塞尔路径或公式；图片使用实际文件路径。
 - 仅在 `recipes` 真正匹配该页视觉复杂度时选用 recipe；若会压平多区设计或留白过大，直接手写显式对象。

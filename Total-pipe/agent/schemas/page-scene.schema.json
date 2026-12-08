@@ -89,11 +89,18 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["type", "box"],
+              "required": ["type"],
+              "anyOf": [
+                {"required": ["box"]},
+                {"properties": {"type": {"const": "line"}}, "required": ["points"]}
+              ],
               "properties": {
                 "id": {"type": "string"},
                 "type": {"enum": ["text", "list", "image", "shape", "line", "table", "group", "formula", "path", "chart"]},
-                "box": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+                "box": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"},
+                        "description": "[x, y, w, h] in inches. For type='line' without points, draws from (x, y) to (x + w, y + h); w=0 or h=0 is allowed."},
+                "points": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"},
+                           "description": "Directed endpoints [x1, y1, x2, y2] in inches for type='line'. Takes precedence over box when both are set."},
                 "role": {"enum": ["body", "label", "caption", "note"]},
                 "text": {"type": "string", "description": "A vertical tab encodes a native in-paragraph soft break."},
                 "arrow_end": {"type": "boolean", "description": "Draw a native arrowhead at the endpoint of a line object."},

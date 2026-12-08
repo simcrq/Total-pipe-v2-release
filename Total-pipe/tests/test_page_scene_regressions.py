@@ -180,3 +180,150 @@ class PageSceneRegressionTests(AgentCase):
         build(work, self.out)
         Image.new('RGB', (20, 20), 'red').save(image)
         self.assertFalse(valid_record(record, 'u'))
+
+    def test_line_box_xywh_and_points_endpoints_consistency(self):
+        from unittest.mock import patch
+        from agent.page_scene import Renderer, line_endpoints
+        from agent.page_scene_qa import validate_spec
+        from deck_compiler.whitespace import estimate_scene_object_box
+
+        # Horizontal & vertical lines written in standard [x, y, w, h] box form
+        h_line = {'id': 'h', 'type': 'line', 'box': [1.0, 2.5, 8.0, 0.0], 'stroke': '#0B4E91'}
+        v_line = {'id': 'v', 'type': 'line', 'box': [4.0, 1.2, 0.0, 4.5], 'stroke': '#0B4E91'}
+        # Reversed directed arrow using explicit points=[x1, y1, x2, y2] without box
+        rev_arrow = {'id': 'rev', 'type': 'line', 'points': [9.0, 5.0, 3.0, 2.0], 'arrow_end': True}
+        # Line inside a group shifts both endpoints cleanly
+        grp_line = {
+            'id': 'grp', 'type': 'group', 'box': [1.0, 1.0, 4.0, 2.0],
+            'children': [
+                {'id': 'g_box', 'type': 'line', 'box': [0.5, 0.5, 2.0, 0.0]},
+                {'id': 'g_pts', 'type': 'line', 'points': [3.0, 1.5, 1.0, 0.5], 'arrow_end': True},
+            ],
+        }
+        self.assertEqual(line_endpoints(h_line), (1.0, 2.5, 9.0, 2.5))
+        self.assertEqual(line_endpoints(v_line), (4.0, 1.2, 4.0, 5.7))
+        self.assertEqual(line_endpoints(rev_arrow), (9.0, 5.0, 3.0, 2.0))
+        # Hairline dividers do not inflate whitespace occupancy; diagonal connectors do
+        self.assertIsNone(estimate_scene_object_box(h_line))
+        self.assertIsNone(estimate_scene_object_box(v_line))
+        self.assertEqual(estimate_scene_object_box(rev_arrow), [3.0, 2.0, 6.0, 3.0])
+
+        spec = {
+            'schema_version': '0.1',
+            'deck_id': 'line-geometry',
+            'provenance': {'mode': 'topic'},
+            'theme': {'font': 'Microsoft YaHei', 'chrome': 'none'},
+            'pages': [{'id': 'P1', 'objects': [h_line, v_line, rev_arrow, grp_line]}],
+        }
+        spec_path = self.out / 'line_scene.json'
+        write(spec_path, spec)
+        errors, _ = validate_spec(spec, spec_path)
+        self.assertEqual(errors, [])
+
+        # Render and verify connector geometry via python-pptx
+        out_pptx = self.out / 'line_scene.pptx'
+        renderer = Renderer(spec, spec_path)
+        renderer.render_page(spec['pages'][0], 1, 1)
+        renderer.save(out_pptx)
+        self.assertTrue(out_pptx.is_file())
+
+        # Out-of-bounds and zero-length lines are rejected
+        bad_spec = copy.deepcopy(spec)
+        bad_spec['pages'][0]['objects'] = [
+            {'id': 'zero', 'type': 'line', 'box': [1.0, 1.0, 0.0, 0.0]},
+            {'id': 'oob', 'type': 'line', 'points': [1.0, 1.0, 15.0, 1.0]},
+        ]
+        bad_errors, _ = validate_spec(bad_spec, spec_path)
+        self.assertTrue(any('non-zero length' in e for e in bad_errors))
+        self.assertTrue(any('outside page' in e for e in bad_errors))
+
+    def test_chrome_logo_counted_in_structural_package_qa(self):
+        work = self.out / 'chrome_logo_job' / 'work'
+        work.mkdir(parents=True)
+        logo = work / 'ustb_logo.png'
+        Image.new('RGB', (120, 30), '#0B4E91').save(logo)
+        spec = {
+            'schema_version': '0.1',
+            'deck_id': 'chrome-logo-qa',
+            'provenance': {'mode': 'topic'},
+            'theme': {
+                'font': 'Microsoft YaHei',
+                'chrome': 'cn-defense-section-tab',
+                'chrome_options': {'logo_right': str(logo), 'section_number': '01'},
+            },
+            'pages': [{
+                'id': 'P1',
+                'title': '项目申报示例页',
+                'objects': [{
+                    'id': 'body_1', 'type': 'text', 'box': [0.72, 1.40, 11.80, 1.20],
+                    'text': '页眉携带 logo_right 时，结构 QA 应计入页眉图片数。', 'size': 16.0, 'role': 'body',
+                }],
+            }],
+        }
+        write(work / 'page_scene.json', spec)
+        build(work, self.out / 'chrome_logo_job')
+        qa = read(self.out / 'chrome_logo_job/build/qa_report.json')
+        self.assertEqual(qa['counts']['FAIL'], 0)
+
+    def test_native_pdf_body_floor_matches_16pt(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from agent.page_scene_build import native_items
+
+        class FakePage:
+            width = 13.333 * 72
+            height = 7.5 * 72
+            chars = [{'fontname': 'MicrosoftYaHei', 'x0': 60, 'top': 120, 'x1': 400, 'bottom': 150}]
+
+            def crop(self, bbox, strict=False):
+                return SimpleNamespace(extract_text=lambda: 'Hello world body text')
+
+        class FakePDF:
+            pages = [FakePage()]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def make_scene(size):
+            return {
+                'schema_version': '0.1',
+                'deck_id': 'floor-test',
+                'provenance': {'mode': 'topic'},
+                'theme': {'font': 'Microsoft YaHei'},
+                'pages': [{
+                    'id': 'P1',
+                    'objects': [{
+                        'id': 'b1', 'type': 'text', 'box': [0.72, 1.50, 8.0, 0.80],
+                        'text': 'Hello world body text', 'size': size, 'role': 'body',
+                    }],
+                }],
+            }
+
+        with patch('pdfplumber.open', return_value=FakePDF()):
+            items_16 = native_items(self.out / 'fake.pdf', make_scene(16.0))
+            items_15 = native_items(self.out / 'fake.pdf', make_scene(15.0))
+        self.assertFalse(any(it['rule'] == 'PAGE_SCENE_BODY_FLOOR' for it in items_16))
+        self.assertTrue(any(it['rule'] == 'PAGE_SCENE_BODY_FLOOR' and '16 pt' in it['message'] for it in items_15))
+
+    def test_topic_scene_prompt_exposes_python_builders_and_line_contract(self):
+        from agent.topic import prepare_scene
+        work = self.out / 'topic_builders_work'
+        work.mkdir(parents=True)
+        write(work / 'page_design.json', {
+            'schema_version': 'topic-1.0',
+            'deck_id': 'builders-check',
+            'pages': [{'id': 'P1', 'title': '测试页', 'design': '用中心环形分三展示三要素协同关系。'}],
+        })
+        prompt_path, task_path = prepare_scene(work, {'source_kind': 'topic', 'source': '测试', 'language': 'zh-CN'})
+        prompt = read(prompt_path)
+        builders = prompt['optional_design_menu']['python_builders']
+        self.assertIn('three-sector-central-ring', builders['visual_anchors']['ids'])
+        self.assertEqual(len(builders['visual_anchors']['ids']), 5)
+        self.assertIn('phase-method-matrix', builders['layout_blocks']['highlights'])
+        task_text = task_path.read_text(encoding='utf-8')
+        self.assertIn('build_open_list_block', task_text)
+        self.assertIn('build_visual_anchor', task_text)
+        self.assertIn('points=[x1, y1, x2, y2]', task_text)

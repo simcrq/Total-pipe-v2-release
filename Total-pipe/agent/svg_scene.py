@@ -254,7 +254,8 @@ def _objects(root, box, styles, prefix):
             x1, y1 = point(element.get('x1', 0), element.get('y1', 0))
             x2, y2 = point(element.get('x2', 0), element.get('y2', 0))
             objects.append({'id': '%s_line_%d' % (prefix, len(objects)), 'type': 'line',
-                            'box': [x1, y1, x2, y2], 'stroke': stroke,
+                            'box': [min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)],
+                            'points': [x1, y1, x2, y2], 'stroke': stroke,
                             'stroke_width': max(.5, width*sx*72)})
         elif tag == 'text':
             value = ''.join(element.itertext()).strip()

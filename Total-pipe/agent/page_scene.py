@@ -44,6 +44,31 @@ HEADER = {
 FOOTER = {'rule_y': 7.08, 'text_y': 7.14}
 
 
+def line_box(x1, y1, x2, y2):
+    """Return standard [x, y, w, h] bounding box for a directed line segment."""
+    x1, y1, x2, y2 = float(x1), float(y1), float(x2), float(y2)
+    return [min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)]
+
+
+def line_endpoints(obj):
+    """Resolve directed (x1, y1, x2, y2) endpoints for a PageScene line object.
+
+    Prefers explicit ``points=[x1, y1, x2, y2]``. When omitted, interprets
+    ``box=[x, y, w, h]`` consistently with every other PageScene object as
+    ``(x, y) -> (x + w, y + h)``.
+    """
+    pts = obj.get('points')
+    if pts is not None:
+        if len(pts) != 4:
+            raise ValueError('line.points must have four numbers [x1, y1, x2, y2]')
+        return tuple(float(v) for v in pts)
+    box = obj.get('box')
+    if not box or len(box) != 4:
+        raise ValueError('line requires points=[x1, y1, x2, y2] or box=[x, y, w, h]')
+    x, y, w, h = (float(v) for v in box)
+    return (x, y, x + w, y + h)
+
+
 def rgb(value, default='#142735'):
     if isinstance(value, RGBColor):
         return value
@@ -397,7 +422,7 @@ class Renderer:
         return sh
 
     def add_line(self, slide, obj):
-        x1, y1, x2, y2 = obj['box']
+        x1, y1, x2, y2 = line_endpoints(obj)
         ln = slide.shapes.add_connector(1, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
         ln.line.color.rgb = rgb(obj.get('stroke', '#8C9BAE'), '#8C9BAE')
         ln.line.width = Pt(obj.get('stroke_width', 1.2))
@@ -628,6 +653,9 @@ class Renderer:
                 c = copy.deepcopy(child)
                 if c.get('box') and len(c['box']) == 4:
                     c['box'] = [c['box'][0] + gx, c['box'][1] + gy, c['box'][2], c['box'][3]]
+                if c.get('points') and len(c['points']) == 4:
+                    p = c['points']
+                    c['points'] = [p[0] + gx, p[1] + gy, p[2] + gx, p[3] + gy]
                 self.render_object(slide, c)
             return
         if kind == 'text':

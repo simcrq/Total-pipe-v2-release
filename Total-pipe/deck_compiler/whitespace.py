@@ -220,18 +220,28 @@ def _resolve_scene_text(obj, bindings):
 
 def estimate_scene_object_box(obj, bindings=None):
     """Estimate actual visible ink [x, y, w, h] in inches for a flattened PageScene object."""
+    kind = obj.get('type')
+    if kind == 'line':
+        pts = obj.get('points')
+        if pts and len(pts) == 4:
+            x1, y1, x2, y2 = (float(v) for v in pts)
+            x, y, w, h = min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)
+        else:
+            box = obj.get('box')
+            if not box or len(box) != 4:
+                return None
+            x, y, dx, dy = (float(v) for v in box)
+            x, y, w, h = min(x, x + dx), min(y, y + dy), abs(dx), abs(dy)
+        # Hairlines and dividers organize space; they are not occupied content ink.
+        if min(w, h) < 0.08:
+            return None
+        return [x, y, w, h]
     box = obj.get('box')
     if not box or len(box) != 4:
         return None
     x, y, w, h = (float(v) for v in box)
     if w <= 0 or h <= 0:
         return None
-    kind = obj.get('type')
-    if kind == 'line':
-        # Hairlines and dividers organize space; they are not occupied content ink.
-        if min(w, h) < 0.08:
-            return None
-        return [x, y, w, h]
     if kind == 'shape':
         text = _resolve_scene_text(obj, bindings).strip()
         fill = str(obj.get('fill', 'none')).strip().upper()

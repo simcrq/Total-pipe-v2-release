@@ -763,7 +763,8 @@ def build_open_list_block(
             objs.extend([
                 {'type': 'text', 'box': [lx, ry, lw, 0.54], 'text': txt,
                  'size': 22, 'bold': False, 'color': '#182738', 'valign': 'bottom', 'role': 'body'},
-                {'type': 'line', 'box': [lx, ry + 0.62, lx + lw - 0.14, ry + 0.62],
+                {'type': 'line', 'box': [lx, ry + 0.62, lw - 0.14, 0.0],
+                 'points': [lx, ry + 0.62, lx + lw - 0.14, ry + 0.62],
                  'stroke': '#C00000', 'stroke_width': 1.6, 'dash': True},
                 {'type': 'shape', 'shape': 'oval', 'box': [lx + lw - 0.11, ry + 0.57, 0.10, 0.10], 'fill': '#C00000'},
             ])
@@ -976,17 +977,20 @@ def build_open_list_block(
         tag_w = 1.18
         item_w = max(2.0, w - (item_x - bx) - tag_w - 0.16)
         # Horizontal stem from root badge to spine
-        objs.append({'type': 'line', 'box': [bx + root_w, root_y + root_h / 2.0, spine_x, root_y + root_h / 2.0],
+        objs.append({'type': 'line', 'box': [bx + root_w, root_y + root_h / 2.0, spine_x - (bx + root_w), 0.0],
+                     'points': [bx + root_w, root_y + root_h / 2.0, spine_x, root_y + root_h / 2.0],
                      'stroke': '#8C9BAE', 'stroke_width': 1.4})
         first_cy = by + row_h * 0.5
         last_cy = by + row_h * (n - 0.5)
         if n > 1:
-            objs.append({'type': 'line', 'box': [spine_x, first_cy, spine_x, last_cy],
+            objs.append({'type': 'line', 'box': [spine_x, first_cy, 0.0, last_cy - first_cy],
+                         'points': [spine_x, first_cy, spine_x, last_cy],
                          'stroke': '#8C9BAE', 'stroke_width': 1.4})
         for idx, (label_text, pill_text) in enumerate(entries):
             ry = by + idx * row_h
             cy = ry + row_h * 0.5
-            objs.append({'type': 'line', 'box': [spine_x, cy, item_x - 0.06, cy],
+            objs.append({'type': 'line', 'box': [spine_x, cy, item_x - 0.06 - spine_x, 0.0],
+                         'points': [spine_x, cy, item_x - 0.06, cy],
                          'stroke': '#8C9BAE', 'stroke_width': 1.4})
             objs.append({
                 'type': 'list', 'box': [item_x, cy - 0.24, item_w, 0.52],
@@ -1051,7 +1055,8 @@ def build_open_list_block(
                 if si < ns - 1:
                     objs.append({
                         'type': 'line',
-                        'box': [cx + col_w / 2.0, sy + step_h, cx + col_w / 2.0, sy + step_h + arrow_h],
+                        'box': [cx + col_w / 2.0, sy + step_h, 0.0, arrow_h],
+                        'points': [cx + col_w / 2.0, sy + step_h, cx + col_w / 2.0, sy + step_h + arrow_h],
                         'stroke': '#890101', 'stroke_width': 1.5,
                     })
         if bottom_note:
@@ -1077,7 +1082,8 @@ def build_open_list_block(
             {'type': 'list', 'box': [bx + 0.08, cur_y + 0.44, w - 0.08, max(0.8, mid_y - cur_y - 0.56)],
              'size': 16.5, 'color': '#182738', 'bullet_style': ts.get('bullet_style') or 'hollow_square',
              'bullet_color': '#3D506C', 'line_spacing': 1.25, 'space_after': 8, 'items': ts.get('items') or []},
-            {'type': 'line', 'box': [bx, mid_y, bx + w, mid_y], 'stroke': '#182738', 'stroke_width': 2.0, 'dash': True},
+            {'type': 'line', 'box': [bx, mid_y, w, 0.0], 'points': [bx, mid_y, bx + w, mid_y],
+             'stroke': '#182738', 'stroke_width': 2.0, 'dash': True},
             {'type': 'text', 'box': [bx, mid_y + 0.16, w, 0.38], 'text': str(bs.get('title', '')),
              'size': 17.5, 'bold': True, 'color': '#890101', 'valign': 'middle', 'role': 'label'},
             {'type': 'list', 'box': [bx + 0.08, mid_y + 0.60, w - 0.08, max(0.8, by + h - mid_y - 0.64)],
@@ -1382,6 +1388,25 @@ def _chrome_logo(renderer, slide, value, box):
     return True
 
 
+def chrome_page_image_count(spec, page, base_dir=None):
+    """Return how many native picture shapes chrome will render on this page."""
+    chrome = resolve_chrome(spec, page)
+    keys = ('logo_right', 'logo_footer') if chrome == 'cn-lab-crimson' else (
+        ('logo_right',) if chrome in DENSE_HEADER_IDS | {'cn-academic-numbered-band', 'engineering-logo'} else ())
+    if not keys:
+        return 0
+    opts = resolve_chrome_options(spec, page)
+    count = 0
+    for key in keys:
+        val = opts.get(key)
+        if not val:
+            continue
+        path = (Path(base_dir) / Path(val)) if base_dir is not None else Path(val)
+        if path.is_file():
+            count += 1
+    return count
+
+
 def _render_dense_header(renderer, slide, page, index, total, cid, opts):
     blue = '#105DA3'
     tab = cid == 'cn-defense-section-tab'
@@ -1583,10 +1608,8 @@ def render_chrome(renderer, slide, page, index, total):
             renderer.add_text(slide, MARGIN, 0.20, 8.60, 0.56,
                               title, t_size, title_color, True,
                               align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
-        logo_path = opts.get('logo_right')
-        if logo_path and Path(logo_path).is_file():
-            renderer.add_image(slide, {'path': str(logo_path), 'box': [9.60, 0.16, 3.01, 0.62], 'fit': 'contain'})
-        elif opts.get('org_right'):
+        has_logo = _chrome_logo(renderer, slide, opts.get('logo_right'), [9.60, 0.16, 3.01, 0.62])
+        if not has_logo and opts.get('org_right'):
             renderer.add_text(slide, 9.55, 0.24, 3.06, 0.44, str(opts['org_right']), 12.5,
                               renderer._rgb('#52657A'), True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
         _rect(slide, MARGIN, 0.88, PAGE_W - 2 * MARGIN, 0.020, title_color)

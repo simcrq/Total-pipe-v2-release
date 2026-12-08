@@ -100,7 +100,8 @@ def _shape(box, *, fill='none', stroke='none', dash=False, kind='rect'):
 
 
 def _line(x1, y1, x2, y2, *, stroke=LINE, dash=False, arrow=False):
-    return {'type': 'line', 'box': [x1, y1, x2, y2], 'stroke': stroke,
+    return {'type': 'line', 'box': [min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)],
+            'points': [x1, y1, x2, y2], 'stroke': stroke,
             'stroke_width': 1.2, 'dash': dash, 'arrow_end': arrow, 'flat': True}
 
 

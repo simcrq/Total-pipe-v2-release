@@ -12,8 +12,9 @@ import json
 import shutil
 from pathlib import Path
 
+from .chrome_presets import chrome_page_image_count
 from .page_scene import Renderer, is_topic_scene
-from .page_scene_qa import (_flatten_objects, _overlap, expression_gate,
+from .page_scene_qa import (BODY_FLOOR, _flatten_objects, _overlap, expression_gate,
                             expression_report, validate_spec)
 from .state import digest, sha, write
 
@@ -105,7 +106,7 @@ def build(work, out, request=None):
     layout = _layout(scene)
     write(build_dir / 'layout.json', layout)
 
-    items = package_items(staging, scene)
+    items = package_items(staging, scene, spec_path=source)
     # The old structural verifier expects a full compiled Deck IR layout with
     # measured contracts and named elements. PageScene has its own explicit
     # geometry, so use the package-level checks above and native PDF inspection
@@ -149,7 +150,7 @@ def build(work, out, request=None):
              'layout.json', 'deck_ir.json', 'page_scene.json')]
 
 
-def package_items(staging, scene):
+def package_items(staging, scene, spec_path=None):
     """Package/canvas/notes/image checks for a PageScene PPTX.
 
     The Deck IR verifier compares named native elements against a compiled
@@ -209,8 +210,12 @@ def package_items(staging, scene):
                         for paragraph in body.findall('p:txBody/a:p', NS)]
                     if '\n'.join(paragraphs) != (page.get('notes') or ''):
                         add('NOTES_MISMATCH', 'FAIL', 'Speaker notes differ from PageScene', number)
-                expected_images = len([obj for obj in _flatten_objects(page.get('objects'))
-                                       if obj.get('type') == 'image'])
+                base_dir = Path(spec_path).parent if spec_path is not None else None
+                expected_images = (
+                    len([obj for obj in _flatten_objects(page.get('objects'))
+                         if obj.get('type') == 'image'])
+                    + chrome_page_image_count(scene, page, base_dir=base_dir)
+                )
                 pics = root.findall('p:cSld/p:spTree/p:pic', NS)
                 if len(pics) != expected_images:
                     add('IMAGE_COUNT_MISMATCH', 'FAIL',
@@ -304,7 +309,7 @@ def refresh_qa(build_dir, *, native=False, review=None, native_evidence=None, me
     prior = json.loads((build_dir / 'qa_report.json').read_text(encoding='utf-8'))
     keep = [item for item in prior.get('items', [])
             if item.get('source', {}).get('detector') not in ('page-scene-native', 'page-scene-package')]
-    items = keep + package_items(build_dir / 'staging.pptx', scene)
+    items = keep + package_items(build_dir / 'staging.pptx', scene, spec_path=build_dir / 'page_scene.json')
     if native:
         items += native_items(build_dir / 'native.pdf', scene)
     return _write_qa(build_dir, scene, items,
@@ -391,9 +396,9 @@ def native_items(pdf, scene):
                     if kind == 'text' and obj.get('role') == 'body':
                         # A body block is the only object whose content must be readable at
                         # the project floor; formulas/labels have their own limits.
-                        if obj.get('size', 18) < 18:
+                        if obj.get('size', 18) + 0.01 < BODY_FLOOR:
                             items.append(issue('PAGE_SCENE_BODY_FLOOR', 'FAIL',
-                                               f'{obj.get("id", "text")}: body text below 18 pt.',
+                                               f'{obj.get("id", "text")}: body text below {BODY_FLOOR:g} pt.',
                                                number, detector='page-scene-native'))
                 # The PDF reports a substituted face when a requested font family
                 # is absent. This is a review item, not a scientific failure.

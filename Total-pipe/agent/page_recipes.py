@@ -152,7 +152,10 @@ def _image(oid, box, path):
 
 
 def _line(oid, box, color='#0B6E99', width=1.4, dash=False):
-    return {'id': oid, 'type': 'line', 'box': list(box), 'stroke': color,
+    x1, y1, x2, y2 = box
+    return {'id': oid, 'type': 'line',
+            'box': [min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)],
+            'points': [x1, y1, x2, y2], 'stroke': color,
             'stroke_width': width, 'dash': dash}
 
 

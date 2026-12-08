@@ -640,7 +640,7 @@ PAGE_SCENE_INSTRUCTIONS = (
     'speaker notes in page.notes. Do not put production notes, review text, audit caveats or deck '
     'metadata on the slide; limitations belong on one boundary page or in notes. Check density and '
     'spatial coverage before submitting: <=14 objects, <=4 body blocks, <=260 body characters, '
-    '<=3 images/tables/charts, body >=18 pt, label >=11 pt, caption >=8.5 pt, and no sparse non-cover '
+    '<=3 images/tables/charts, body >=16 pt, label >=11 pt, caption >=8.5 pt, and no sparse non-cover '
     'pages flagged by PAGE_SCENE_SPARSE_LAYOUT. Preview individual pages through scene_preview '
     'and inspect the PowerPoint PNG before acceptance.'
 )
@@ -673,8 +673,9 @@ def scene_task(prompt):
   不把“作者主张/未验证/仅/不能”等审查口吻写进正文；局限集中到一页边界或 notes。
 - 用有序呼吸感、细强调线和少量小标签分组；不要整张卡片/整条深色横幅/大面积近黑块。
   深色只用于小标签/小徽章，不用于承载大段正文。
-- 原生对象：text / list（0–3 级）/ group（子对象相对组原点）/ image / shape / line /
-  table / path（贝塞尔）/ formula（OMML）/ chart（原生数据图）。notes 写讲稿。
+- 原生对象：text / list（0–3 级）/ group（子对象相对组原点）/ image / shape / line（`box=[x,y,w,h]` 或 `points=[x1,y1,x2,y2]`）/
+  table / path（贝塞尔）/ formula（OMML）/ chart（原生数据图）。复杂多区版型与主视觉锚点可直接调用
+  `agent.chrome_presets.build_open_list_block()` 与 `agent.visual_anchors.build_visual_anchor()` 生成 `objects`。notes 写讲稿。
 - 提交前运行 `pagespec-check` 检查碰撞与空间覆盖率；用 `scene_preview` 选页，
   实际打开 PowerPoint PNG 检查截断、重叠、大片留白、图注和阅读顺序。失败或稀疏页只改该页。
 

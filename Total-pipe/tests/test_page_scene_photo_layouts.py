@@ -95,7 +95,7 @@ class PageScenePhotoLayoutsTests(unittest.TestCase):
             main_figure={'path': 'main.png', 'aspect': 1.2},
             inset_figure={'path': 'inset.png', 'aspect': 3},
         )
-        connectors = [obj['box'] for obj in objects if obj['type'] == 'line']
+        connectors = [obj['points'] for obj in objects if obj['type'] == 'line']
         inset = [obj['box'] for obj in objects if obj.get('path') == 'inset.png'][0]
         self.assertAlmostEqual(connectors[0][2], inset[0])
         self.assertGreater(connectors[0][3], inset[1])

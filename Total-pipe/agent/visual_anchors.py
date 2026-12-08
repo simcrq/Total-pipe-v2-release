@@ -18,7 +18,10 @@ def _rect(box, x, y, w, h):
 
 
 def _line(box, x1, y1, x2, y2, *, color=RAIL, arrow=False):
-    return {'type': 'line', 'box': [*_point(box, x1, y1), *_point(box, x2, y2)],
+    px1, py1 = _point(box, x1, y1)
+    px2, py2 = _point(box, x2, y2)
+    return {'type': 'line', 'box': [min(px1, px2), min(py1, py2), abs(px2 - px1), abs(py2 - py1)],
+            'points': [px1, py1, px2, py2],
             'stroke': color, 'stroke_width': 1.1, 'arrow_end': arrow, 'flat': True}
 
 
