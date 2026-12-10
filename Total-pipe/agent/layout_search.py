@@ -78,6 +78,24 @@ COMPOSITIONS = [
         'layout': '左右等宽，图证等高；两列用相同位置显示完成或在研状态，时间和下一步单独占行。'
                   '每列图下可并列放三项交付证据或下一步。状态同时用词语和色彩表达。',
     },
+    {
+        'id': 'lab-hero-metrics-side-modules',
+        'name': '左主图三联量化框 + 右竖虚线三层机制公式',
+        'tags': ['仿真结果', '主图量化', '公式与模型', '竖虚线', '机制改进', '工科组会'],
+        'parts': ['image', 'shape', 'text', 'line'],
+        'uses': ['工科组会进展', '算法/系统改进页', '数值仿真汇报'],
+        'layout': '左约60%放主仿真/实验图并在同框底部横排三枚圆角白底量化框；竖虚线隔开右侧约37%，'
+                  '纵向堆叠公式推导框、三维/网格模型图与机制规则框；左下配蓝色虚线总括框，顶部零浅色总结带。',
+    },
+    {
+        'id': 'multi-panel-callout-dashed-rules',
+        'name': '左多图引线放大 + 底部双虚线结论与阈值',
+        'tags': ['多子图', '引线放大', '工况对比', '判定规则', '阈值', '底部虚线框', '基线测试'],
+        'parts': ['image', 'line', 'shape', 'list'],
+        'uses': ['基线测试页', '参数扫描结果', '工况边界展示'],
+        'layout': '左约58%放多子图矩阵，用两支橙色引线箭头直指右侧约38%的两个典型工况放大图；'
+                  '底部左右并排两枚蓝色虚线框，左侧3条红字高亮结论，右侧3项定量判定阈值。',
+    },
 
 ]
 
@@ -240,7 +258,19 @@ PATTERNS.extend([{'id': 'header-branch-to-three',
   'tags': ['切角构图', '切角辅栏', '下指栏头', '主辅分区'],
   'parts': ['banner-schematic-spec-inset', 'parallel-evidence-columns', 'path', 'shape'],
   'layout': '左窄栏约三成，保留蓝色对角切标和窄图群。右约七成为主图，蓝栏头有小下指尖，底排四个红胶囊对应各自的能力说明。',
-  'category': 'shape'}])
+  'category': 'shape'},
+ {'id': 'bottom-dashed-takeaway',
+  'name': '上证下结：底部蓝色虚线结论框',
+  'tags': ['底部虚线框', '上证下结', '去AI味', '无顶部总结带', '工科组会', '结论框'],
+  'parts': ['layered-arch-paired-figs', 'ablation-flow-matrix', 'asymmetric-shift-compare', 'shape', 'text'],
+  'layout': '彻底取消标题下方的浅蓝/浅灰长句子总结带，先展示主图、表格或流程，在页面最底部用白底深蓝虚线框（#2F5597，dash=True）给出 1–2 句结论或定量阈值。',
+  'category': 'alignment'},
+ {'id': 'inline-red-kaiti-caption',
+  'name': '句内红字高亮与楷体图注',
+  'tags': ['红字高亮', '句内强调', '楷体图注', '去AI味', '工科排版', '大字号'],
+  'parts': ['text', 'list'],
+  'layout': '正文用 17.5–20 pt 黑字，直接用 emphasis + emphasis_color=#D92121 标出核心术语，减少装饰性图标与胶囊；图注与列底小标题用 14–15 pt 楷体居中。',
+  'category': 'list'}])
 
 RESOURCE_KINDS = ('all', 'block', 'chrome', 'composition', 'pattern')
 

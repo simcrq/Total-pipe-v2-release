@@ -94,11 +94,10 @@ recipe 的标签、图注和默认文字也须来自本页批准文案；recipe 
 
 ## 原生对象
 
-页眉是统一的视觉系统：`section` 画成小标签，`title_ref`/`take_ref` 画标题与浅色结论带；
+页眉是统一的视觉系统：`default` 页眉按需绘制章标、主标题与可选导语线（可通过 `hide_take_band: true` 关闭）；使用具名非 AI `chrome`（如 `cn-lab-blue`、`cn-defense-centered`、`cn-defense-nav`、`cn-lab-crimson`）时**不应在标题下方机械堆叠浅蓝/浅灰长句子总结带**，优先直接进入主图/表格，或采用“上证下结”在页面底部用蓝色虚线框给出总结。
 可选 `title_emphasis`/`take_emphasis` 给关键词加粗/强调色。正文对象不要重复画页眉。
-`text` 支持 `emphasis`/`emphasis_color`，用于在批准文案内标出关键词，不改变文字内容。
-视觉风格以浅色卡片、细强调线和小标签为主；深色只用于小标签/徽章，不用大面积深色横幅
-或近黑卡片承载正文。
+`text` 支持 `emphasis`/`emphasis_color`（推荐 `#D92121` 句内红字高亮），用于在批准文案内标出关键词，不改变文字内容。
+视觉风格以纯白画布、克制结构线和小标签为主；深色只用于小标签/徽章或主栏头，不用大面积深色横幅或近黑卡片承载正文。
 
 PageScene 0.1 当前支持：
 

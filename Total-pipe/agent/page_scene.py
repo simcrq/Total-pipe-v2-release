@@ -711,7 +711,8 @@ class Renderer:
                 self.add_text(slide, MARGIN, title_y, PAGE_W - 2 * MARGIN, title_h,
                               title, title_size, self.navy, True, spacing=1.0,
                               emphasis=page.get('title_emphasis'), emphasis_color=self.accent)
-            if take or not self.topic:
+            hide_take = bool(page.get('hide_take_band') or (self.spec.get('theme', {}).get('chrome_options') or {}).get('hide_take_band'))
+            if (take or not self.topic) and not hide_take:
                 self.add_take_band(slide, take, take_y, take_h, page.get('take_emphasis'))
                 self.add_rule(slide, MARGIN, 2.165, PAGE_W - 2 * MARGIN, rgb('#D7DEE6'), 0.008)
         for obj in page['objects']:

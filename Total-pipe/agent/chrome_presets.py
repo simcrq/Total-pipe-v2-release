@@ -116,6 +116,10 @@ CHROME_CATALOG.extend([
      'style': 'defense-band', 'tags': ['深红箭章', '短章符号', '细线'],
      'summary': '贴左深红箭章、同轴红字标题，细红底线、独立右机构位。',
      'body_box': [0.40, 0.91, 12.533, 6.14]},
+    {'id': 'cn-lab-blue', 'name': '工科课题组蓝线虚框风',
+     'style': 'lab-blue', 'tags': ['工科', '组会', '课题组', '蓝线', '无结论带', '虚线总结框', '短标题', '非AI', 'lab-blue'],
+     'summary': '左上短实词深蓝粗体标题 + 右上校徽位 + 通栏深蓝实线与底边，彻底去除顶部浅色结论带，正文空间最大化，推荐搭配底部蓝色虚线结论框与句内红字高亮。',
+     'body_box': [0.45, 1.06, 12.433, 6.24]},
 ])
 
 DENSE_HEADER_IDS = {'cn-defense-section-tab', 'cn-defense-title-band', 'cn-crimson-chevron-header'}
@@ -127,9 +131,9 @@ VALID_CHROME_IDS = ('default', 'none', *CHROME_BY_ID.keys())
 LIST_BLOCK_CATALOG = [
     {
         'id': 'top-rule-square',
-        'name': '无框顶线 + 原生实心大方块列表',
-        'tags': ['无框', '顶线', '大方块', 'square', 'editorial'],
-        'summary': '无背景填充，顶部粗/细双段线引出小节标题，下方接 PowerPoint 原生实心大方块列表（Wingdings n）。',
+        'name': '短实心蓝标 + 蓝色虚线框原生列表',
+        'tags': ['实心标签', '虚线框', '方块列表', '纯白', 'square', 'editorial'],
+        'summary': '紧贴文字的短深蓝实心标签（#2F5597）配白底深蓝虚线框容器，内部排布 PowerPoint 原生实心大方块列表（Wingdings n），无装饰彩条。',
     },
     {
         'id': 'journal-kv-table',
@@ -197,10 +201,10 @@ LIST_BLOCK_CATALOG = [
     },
     {
         'id': 'three-col-method',
-        'name': '无填充三栏并行方法对照',
-        'logic': '三类方案/功能并列要点对比（高密度文字对照）',
-        'tags': ['三栏对照', '方法对比', '并行流程', '无填充', 'three-col', 'method'],
-        'summary': '纯白底三等分栏，顶部三色克制细强调条 + 栏间极细竖线 + PowerPoint 原生列表。',
+        'name': '三栏实心深蓝栏头 + 完整细框对照',
+        'logic': '三类方案/功能并列要点对比（工科实心栏头细框三栏）',
+        'tags': ['三栏对照', '实心栏头', '细框', '方法对比', '并行流程', 'three-col', 'method'],
+        'summary': '三等分栏采用深蓝实心栏头（#2F5597 白字）配白底深蓝完整细框容器承载 PowerPoint 原生列表，无装饰性浮空横条。',
     },
     {
         'id': 'macro-logic-chain',
@@ -331,6 +335,18 @@ LIST_BLOCK_CATALOG.extend([
      'tags': ['风险等级', '进度', '量化指标', '原生表格'],
      'logic': '按独立类别查表，并在需要时对齐难点与措施。',
      'summary': '可编辑独立单表或并表；按行测高，支持风险等级与分组标签。'},
+    {'id': 'layered-arch-paired-figs', 'name': '左分层标签条 + 右逐行图证 + 底虚线总结框',
+     'tags': ['分层架构', '控制逻辑', '左文右图', '逐行对齐', '底部虚线框', '红字高亮', '工科组会'],
+     'logic': '2–4 层系统/方法架构与右侧对应图证逐行对齐，底部虚线框收束总括结论。',
+     'summary': '左侧深蓝小标签配浅灰条与句内红字高亮，右侧逐行对齐仿真/实验图与楷体图注，底部居中蓝色虚线结论框。'},
+    {'id': 'ablation-flow-matrix', 'name': '左虚线闭环流 + 右三列四色消融对照矩阵',
+     'tags': ['消融实验', '基线对比', '策略演进', '四色行对应', '闭环流程', '底部虚线框', 'ablation'],
+     'logic': '左闭环流程箭头指向右“基线→试验→经验总结”三列对照，行内同色映射，底部虚线框下结论。',
+     'summary': '左虚线框纵向闭环流 + 红箭头映射至右三列柔和四色对照框（块箭头推进）+ 楷体列注 + 底部虚线总结框。'},
+    {'id': 'asymmetric-shift-compare', 'name': '左灰旧重点 vs 右蓝新重点非对称对比',
+     'tags': ['研究转向', '对象重定义', '旧新对比', '非对称对比', '底部双虚线框', '重点聚焦'],
+     'logic': '用窄灰旧方案与宽蓝新方案的面积/色重反差呈现研究聚焦转向，底部双虚线框交代目标与收益。',
+     'summary': '左约37%浅灰弱化旧重点（图+局限要点），右约60%深蓝突出新重点主图，底部左右双蓝色虚线框分列目标与优势。'},
 ])
 
 
@@ -479,6 +495,15 @@ LOGIC_LAYOUT_CATALOG.extend([
     {'logic': '系统总览 / 子系统职责与验证', 'when': '全系统图配独立职责模块和验证图证',
      'chrome': 'cn-defense-title-band', 'block': 'hub-and-spoke',
      'notes': '用中心图或图组定位对象，底部子模块各接独立连接线。'},
+    {'logic': '分层架构 / 控制逻辑逐行配图', 'when': '2–4 层方法或控制架构各有对应曲线/示意图，且需底部虚线收束',
+     'chrome': 'cn-lab-blue', 'block': 'layered-arch-paired-figs',
+     'notes': '无顶部浅色总结带；左侧深蓝标签配红字关键词，右侧逐行配图，底部居中虚线框给结论。'},
+    {'logic': '消融实验 / 基线与试验策略演进', 'when': '左侧系统流程对应右侧“基线→改进→经验总结”多行对照并给出取舍结论',
+     'chrome': 'cn-lab-blue', 'block': 'ablation-flow-matrix',
+     'notes': '四色行对应降低跨列阅读成本，红箭头显式指出改造环节，底部虚线框明确取舍。'},
+    {'logic': '研究焦点转向 / 旧方案与新聚焦对比', 'when': '解释为什么从宽泛/旧思路收敛到更聚焦的新研究对象或核心任务',
+     'chrome': 'cn-lab-blue', 'block': 'asymmetric-shift-compare',
+     'notes': '左窄灰弱化旧重点，右宽深蓝突出新重点，底部双虚线框交代研究目标与收益。'},
 ])
 
 
@@ -610,6 +635,15 @@ def build_open_list_block(
                      'dashed-badge-groups', 'taxonomy-branch-list'):
         from . import photo_layouts
 
+    if preset_id in ('layered-arch-paired-figs', 'ablation-flow-matrix', 'asymmetric-shift-compare'):
+        from . import lab_blue_layouts
+
+        if preset_id == 'layered-arch-paired-figs':
+            return lab_blue_layouts.layered_arch_paired_figs(box, sections, figures, font, conclusion=conclusion, **opts)
+        if preset_id == 'ablation-flow-matrix':
+            return lab_blue_layouts.ablation_flow_matrix(box, steps, columns, font, conclusion=conclusion, **opts)
+        return lab_blue_layouts.asymmetric_shift_compare(box, left_col, right_col, font, conclusion=conclusion, **opts)
+
     if preset_id in ('phase-method-matrix', 'linked-feedback-panels', 'evidence-composition', 'decision-tables'):
         from . import defense_layouts
 
@@ -645,15 +679,26 @@ def build_open_list_block(
         return photo_layouts.decision_tree(box, root_label or title or '研究方向分类', branches, font)
     objs = []
     if preset_id == 'top-rule-square':
-        objs.extend([
-            {'type': 'shape', 'shape': 'rect', 'box': [bx, by, min(1.35, w * 0.3), 0.045], 'fill': '#002060'},
-            {'type': 'shape', 'shape': 'rect', 'box': [bx + min(1.35, w * 0.3), by + 0.015, w - min(1.35, w * 0.3), 0.014], 'fill': '#CBD7E3'},
-        ])
+        tag_h = 0.40 if title else 0.0
         if title:
-            objs.append({'type': 'text', 'box': [bx, by + 0.14, w, 0.38], 'text': title, 'size': 17.5, 'bold': True, 'color': '#002060', 'role': 'label'})
-        objs.append({'type': 'list', 'box': [bx, by + (0.62 if title else 0.20), w, h - (0.68 if title else 0.24)],
-                     'size': 18, 'color': '#182738', 'bullet_style': 'square', 'bullet_color': '#0070C0',
-                     'line_spacing': 1.3, 'space_after': 14, 'items': items or []})
+            tag_w = min(w * 0.56, max(1.60, len(str(title)) * 0.24 + 0.52))
+            objs.append({
+                'type': 'shape', 'shape': 'rect',
+                'box': [bx, by, round(tag_w, 3), tag_h],
+                'fill': '#2F5597', 'text': str(title),
+                'size': 17.0, 'bold': True, 'color': '#FFFFFF',
+                'align': 'center', 'valign': 'middle',
+            })
+        box_y = by + (tag_h + 0.06 if title else 0.0)
+        box_h = max(0.80, h - (box_y - by))
+        objs.append({
+            'type': 'shape', 'shape': 'rect',
+            'box': [bx, round(box_y, 3), w, round(box_h, 3)],
+            'fill': '#FFFFFF', 'stroke': '#2F5597', 'stroke_width': 1.5, 'dash': True,
+        })
+        objs.append({'type': 'list', 'box': [bx + 0.16, round(box_y + 0.12, 3), max(0.8, w - 0.32), max(0.6, box_h - 0.20)],
+                     'size': 18, 'color': '#182738', 'bullet_style': 'square', 'bullet_color': '#2F5597',
+                     'line_spacing': 1.3, 'space_after': 12, 'items': items or []})
     elif preset_id == 'journal-kv-table':
         top_offset = 0.44 if title else 0.02
         if title:
@@ -823,27 +868,23 @@ def build_open_list_block(
         n = max(1, len(cols))
         gap = 0.28
         col_w = (w - gap * (n - 1)) / n
-        accents = ['#890101', '#3D506C', '#1B7A8C', '#0070C0']
-        default_styles = ['arrow', 'number', 'check', 'diamond']
+        hdr_h = 0.56
+        body_h = max(0.80, h - hdr_h)
+        default_styles = ['square_sm', 'arrow', 'check', 'diamond']
         for ci, col in enumerate(cols):
             cx = bx + ci * (col_w + gap)
-            acc = col.get('accent') or accents[ci % len(accents)]
+            acc = col.get('accent') or '#2F5597'
             b_style = col.get('bullet_style') or bullet_style or default_styles[ci % len(default_styles)]
             objs.extend([
-                {'type': 'shape', 'shape': 'rect', 'box': [cx, by, col_w, 0.042], 'fill': acc},
-                {'type': 'text', 'box': [cx, by + 0.14, col_w, 0.40], 'text': str(col.get('title', '')),
-                 'size': 17.5, 'bold': True, 'color': acc, 'valign': 'middle', 'role': 'label'},
-                {'type': 'shape', 'shape': 'rect', 'box': [cx, by + 0.58, col_w, 0.012], 'fill': '#CBD5E1'},
-                {'type': 'list', 'box': [cx, by + 0.72, col_w, max(0.8, h - 0.78)],
+                {'type': 'shape', 'shape': 'rect', 'box': [round(cx, 3), by, round(col_w, 3), hdr_h],
+                 'fill': acc, 'text': str(col.get('title', '')),
+                 'size': 17.5, 'bold': True, 'color': '#FFFFFF', 'align': 'center', 'valign': 'middle'},
+                {'type': 'shape', 'shape': 'rect', 'box': [round(cx, 3), round(by + hdr_h, 3), round(col_w, 3), round(body_h, 3)],
+                 'fill': '#FFFFFF', 'stroke': acc, 'stroke_width': 1.4},
+                {'type': 'list', 'box': [round(cx + 0.14, 3), round(by + hdr_h + 0.14, 3), max(0.6, round(col_w - 0.28, 3)), max(0.6, round(body_h - 0.24, 3))],
                  'size': 16.5, 'color': '#182738', 'bullet_style': b_style, 'bullet_color': acc,
                  'line_spacing': 1.28, 'space_after': 10, 'items': col.get('items') or []},
             ])
-            if ci > 0:
-                objs.append({
-                    'type': 'shape', 'shape': 'rect',
-                    'box': [cx - gap / 2.0, by + 0.12, 0.012, max(0.8, h - 0.20)],
-                    'fill': '#E2E8F0',
-                })
     elif preset_id == 'macro-logic-chain':
         # Faithful to 01_周 S02: Top cool-blue summary banner + 4-6 horizontal columns connected by arrows + bottom crimson badge
         cur_y = by
@@ -1687,6 +1728,30 @@ def render_chrome(renderer, slide, page, index, total):
                               False, italic=True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
         _rect(slide, MARGIN, 0.89, PAGE_W - 2 * MARGIN, 0.022, crimson_line)
         _draw_footer(renderer, slide, page, index, total, opts, show_rule=True, rule_color='#D7DEE6', text_size=10.5)
+        return True
+
+    if cid == 'cn-lab-blue':
+        # Authentic engineering-lab blue rule header: short punchy title + right logo(s) + full-width rule, zero top summary strip
+        blue_bar = renderer._rgb(opts.get('line_color', '#2F5597'))
+        title_col = renderer._rgb(opts.get('title_color', '#2F5597'))
+        has_logo = _chrome_logo(renderer, slide, opts.get('logo_right'), [9.85, 0.14, 3.05, 0.64])
+        if not has_logo and opts.get('org_right'):
+            renderer.add_text(slide, 9.55, 0.24, 3.33, 0.42, str(opts['org_right']), 12.5,
+                              renderer._rgb('#52657A'), False, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+            has_logo = True
+        if title:
+            t_size = page.get('title_size', 32.0)
+            title_w = 9.10 if has_logo else (PAGE_W - 0.90)
+            renderer.add_text(slide, 0.45, 0.14, title_w, 0.66,
+                              title, t_size, title_col, True,
+                              align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        _rect(slide, 0.0, 0.88, PAGE_W, 0.08, blue_bar)
+        _rect(slide, 0.0, PAGE_H - 0.08, PAGE_W, 0.08, blue_bar)
+        if page.get('footer') is True:
+            pnum = _fmt_page_num(page, index, total, {**opts, 'page_number_style': opts.get('page_number_style', 'n/total')})
+            if pnum:
+                renderer.add_text(slide, PAGE_W - 1.15, PAGE_H - 0.36, 0.85, 0.24, pnum, 11.0,
+                                  renderer._rgb('#64748B'), False, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
         return True
 
     return False
