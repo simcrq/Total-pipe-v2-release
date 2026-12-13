@@ -1,6 +1,6 @@
 # Total-pipe 使用说明
 
-本文涵盖题目入口、PageScene，以及论文入口的 PaperWorkflow、Story、RPA、视觉设计和 Deck Compiler。
+本文涵盖已有 PPTX 导入、题目入口、PageScene，以及论文入口的 PaperWorkflow、Story、RPA、视觉设计和 Deck Compiler。
 从已有产物继续相应阶段；不重复提取证据或重写已经通过的科学故事。
 组件与版本来源见 [AI 工程索引](../../docs/README.md)，安装、运行时和平台需求见 [环境清单](../环境清单.md)。
 
@@ -8,6 +8,27 @@
 `python3 install.py --client auto` 检测宿主，也可以通过 `--client` 指定目标。[AI 安装指南与宿主列表](../../INSTALL_FOR_AI.md)
 
 安装后按 `next_action` 读取完整产物提示。使用指定子代理时沿用用户选择的模型。[推进与恢复](agent-adapter.md)
+
+论文选图时，先用 `figures[].figure_context.caption_excerpt` 筛选候选图，再查看原图，
+按 `caption_line` 和 `mention_lines` 回查证据包内的 `paper.md`。旧包没有该字段也能使用。
+
+任务中断后用原 `job_id` 调用 `totalpipe_status`，按返回的 `next_action` 继续。
+PageScene 候选构建自动复用已完成且输入未变的可缓存页面。单页修订仍需按正常流程提交，
+无需手工拼接 PPTX。详见[恢复与文件边界](agent-adapter.md#恢复与文件边界)。
+
+已有论文候选稿只需更正一条结论时，用原任务调用 `totalpipe_advance(job_id, replan_from="story")`。
+根据 `next_action.incremental` 提交修改的科学单元和对应叙述，再按返回的页码 ID 修改设计和页面。
+详见[按结论局部修订](agent-adapter.md#按结论局部修订)。
+
+## 从已有 PPTX 开始
+
+调用 `totalpipe_start` 时，将 `source` 设为原稿的绝对路径，`out_dir` 设为输出目录的绝对路径。
+使用 `source_kind="pptx"`，也可用 `"auto"` 根据文件扩展名识别。
+
+导入后可在输出目录的 `work/source_pptx_outline.md` 逐页核对标题、文字和图片，
+在 `work/source_pptx_manifest.json` 查看表格、图表数据和图片路径。
+无需事先取消组合。导入器在每一层按从上到下、同一高度从左到右的顺序读取对象，
+遇到组合时先读完组内内容，再继续读取同层的下一个对象。嵌套组合中的嵌入图片随原页记录。
 
 ## 0. 从题目或问题生成
 

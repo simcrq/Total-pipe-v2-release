@@ -15,6 +15,11 @@ ExplainViz 最终候选默认 auto：按明确事实绘原生图，优先预留/
 
 每次读取 stage、status 和 next_action。running 时继续 advance，candidate_ready 时交付候选及 QA。
 
+修订已有论文候选稿的个别结论时，用原任务 replan_from=story。出现 next_action.incremental 时，
+按[局部修订协议](../../docs/agent-adapter.md#按结论局部修订)读取 context_path，使用当前 base 和 patch_path，
+沿用 artifact_kind。同步修订科学单元及相关叙述，覆盖 required_page_ids 和其他受影响的讲稿或页面。
+保留原委派、来源审读和页面复审要求。若改动涉及全局结构，提交完整产物。
+
 | type | 动作 |
 | --- | --- |
 | author_artifact | 读 schema_path / input_path / instructions_path；在 expected_output 写完整 JSON，再提交 artifact_kind、artifact_path |

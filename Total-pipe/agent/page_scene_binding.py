@@ -569,7 +569,8 @@ def prepare(work, request):
                     path = Path(workflow_root) / path
                 figures.append({'asset_id': item.get('asset_id'), 'path': str(path.resolve()),
                                 'width': item.get('source_width_px'),
-                                'height': item.get('source_height_px')})
+                                'height': item.get('source_height_px'),
+                                **({'figure_context': item['figure_context']} if item.get('figure_context') else {})})
         except (OSError, ValueError, KeyError, TypeError):
             pass
     catalog = page_copy_catalog(design)

@@ -163,6 +163,49 @@ def image_metadata(path: Path, relative: str) -> dict[str, Any]:
     return result
 
 
+_FIGURE_LABEL = re.compile(
+    r"(?i)(?<![a-z])(?P<series>extended\s+data\s+|supplementary\s+)?"
+    r"(?:fig(?:ure)?\.?|图)\s*(?P<number>S?\d+)(?:[a-z])?(?![a-z0-9])"
+)
+
+
+def _figure_contexts(markdown: str) -> dict[str, dict[str, Any]]:
+    """Index nearby caption candidates and same-number mentions in staged paper.md."""
+    lines = markdown.splitlines()
+    mentions = {}
+    candidates = {}
+    pending = []
+    for line_no, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        targets = [m["angle"] or m["plain"] for m in MARKDOWN_IMAGE_TARGET_RE.finditer(line)]
+        targets.extend(m["src"] for m in HTML_IMAGE_TARGET_RE.finditer(line))
+        if targets:
+            pending = [(unquote(target), line_no) for target in targets]
+            continue
+        for match in _FIGURE_LABEL.finditer(line):
+            key = (" ".join((match["series"] or "").lower().split()), match["number"].upper())
+            prefix = line[:match.start()].strip(" \t#*_")
+            suffix = line[match.end():].lstrip("*_ ")
+            if pending and not prefix and (not suffix or suffix[0] in ".|:：。–—-"):
+                for path, image_line in pending:
+                    candidates.setdefault(path, (key, image_line, line_no))
+            else:
+                refs = mentions.setdefault(key, [])
+                if len(refs) < 4 and (not refs or refs[-1] != line_no):
+                    refs.append(line_no)
+        pending = []
+    return {
+        path: {
+            "image_line": image_line,
+            "caption_line": caption_line,
+            "caption_excerpt": lines[caption_line - 1].strip()[:200],
+            "mention_lines": mentions.get(key, []),
+        }
+        for path, (key, image_line, caption_line) in candidates.items()
+    }
+
+
 def stage_markdown_bundle(markdown_path: Path, output_dir: Path) -> dict[str, Any]:
     """Stage Markdown and extracted images into ``output_dir``.
 
@@ -200,12 +243,17 @@ def stage_markdown_bundle(markdown_path: Path, output_dir: Path) -> dict[str, An
         copied_assets.append(relative.as_posix())
 
     image_roots = sorted({item.split("/", 1)[0] for item in copied_assets})
+    contexts = _figure_contexts(markdown)
+    metadata = [image_metadata(output_dir / path, path) for path in copied_assets]
+    for asset in metadata:
+        if asset["path"] in contexts:
+            asset["figure_context"] = contexts[asset["path"]]
     return {
         "markdown_path": str(target_markdown),
         "original_markdown_path": str(markdown_path),
         "asset_count": len(copied_assets),
         "asset_paths": copied_assets,
-        "asset_metadata": [image_metadata(output_dir/path, path) for path in copied_assets],
+        "asset_metadata": metadata,
         "asset_roots": image_roots,
         "rewritten_reference_count": len(replacements),
     }

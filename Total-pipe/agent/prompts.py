@@ -214,6 +214,7 @@ def design_task(prompt=None):
 - content_map 给每条分配记录标明 visible 的载体或 notes 的理由。required 必须可见；with_claim 的条件
   跟随它限定的主张同页可见，必要时重复显示条件，而不重复分配原始记录。完整记录由程序归档到讲稿。
 - design 自由说明用什么原图、画什么元素与关系、如何排布、怎样带着观众看。figures 写精确资产 id，先看图。
+- 如有 figure_context，可用 caption_excerpt 初筛原图，按 caption_line 和 mention_lines 回查 paper.md。图注候选和同号提及仅供定位，科学结论仍以原文证据为准。
   图中数据不能猜点；示意与构造例须可见标识，论文与补充背景来源分开。
 - {BODY_GUIDES_TASK}
 - {DESIGN_EXAMPLE_TASK}

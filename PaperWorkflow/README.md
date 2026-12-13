@@ -3,6 +3,12 @@
 证据包现提供 `artifacts.figure_assets_metadata`：资源路径身份、哈希、格式、宽高比、可读取的源像素尺寸
 及保守的 `crop_allowed=false`。未知格式保留 unavailable；本模块不据此决定 PPT 布局或科学图像类别。
 
+图片后的首个非空行若以可识别的图号和分隔符开头（如 `Fig. 2 |`、`Extended Data Fig. 2:`、`图 2：`），
+该资产可带 `figure_context`。其中 `image_line`、`caption_line` 和 `mention_lines` 均从包内
+`paper.md` 的第 1 行起算。每张图保留首个匹配图注的首行摘录（`caption_excerpt`，最多 200 字符）
+和最多 4 个同图号提及行。主图、扩展数据图与补充图按标签分别匹配，分图字母按主图号归并。
+这是选图线索，不能替代证据引用。图注在图片前、跨多张图或 OCR 拆行时，需回看原文。
+
 PaperWorkflow 是 Total-pipe 的论文接入层：把任意本地 PDF 或 Markdown 整理成 schema v4 的证据包，并把 OCR Markdown、图片资产、`workflow.json`、`document.manifest.json`、`evidence.md` 与校验清单自动放进同一个 bundle 目录。`workflow.json` 可直接交给 `Total-pipe/pwf2rpa`。
 
 它不替代通用 Agent：PaperWorkflow 负责确定性的文件解析、缓存、批量执行和证据定位；Agent 负责决定读什么、比较什么、何时调用工具。当前 WSL2 部署已经提供 DeepSeek Harness 原生 bundle 插件。

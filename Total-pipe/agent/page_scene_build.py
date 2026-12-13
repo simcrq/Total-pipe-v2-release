@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .chrome_presets import chrome_page_image_count
 from .page_scene import Renderer, is_topic_scene
+from .page_scene_cache import render_pages
 from .page_scene_qa import (BODY_FLOOR, _flatten_objects, _overlap, expression_gate,
                             expression_report, validate_spec)
 from .state import digest, sha, write
@@ -92,8 +93,7 @@ def build(work, out, request=None):
         (build_dir / name).unlink(missing_ok=True)
     candidate = build_dir / 'candidate.pptx'
     renderer = Renderer(scene, source)
-    for index, page in enumerate(scene['pages'], 1):
-        renderer.render_page(page, index, len(scene['pages']))
+    stats = render_pages(renderer, work / '.page_scene_cache')
     renderer.save(candidate)
     staging = build_dir / 'staging.pptx'
     shutil.copyfile(candidate, staging)
@@ -139,7 +139,8 @@ def build(work, out, request=None):
                 empty_quadrants=metric['empty_quadrants'],
             ))
     items.append(issue('PAGE_SCENE_BUILT', 'INFO',
-                       f'PageScene rendered {len(scene["pages"])} native slides from explicit boxes.',
+                       f'PageScene built {len(scene["pages"])} native slides.',
+                       rendered_pages=stats['rendered'], reused_pages=stats['reused'],
                        detector='page-scene-build', renderer='python-pptx'))
     fails = [item for item in items if item.get('severity') == 'FAIL']
     if fails:

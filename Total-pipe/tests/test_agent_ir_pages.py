@@ -46,6 +46,29 @@ class PageIRTests(AgentCase):
     def submit(self, path, **kwargs):
         return runner.advance(self.job_id, artifact_kind='deck_ir_page', artifact_path=str(path), **kwargs)
 
+    def test_story_revision_reuses_ir_and_rebinds_updated_notes(self):
+        from agent import incremental
+        work = self.prepare()
+        _, job = locate(self.job_id)
+        job['checkpoints']['story'] = {'upstream': 'story-source', 'files': {}}
+        deck = read(self.page(work, 'P1'))
+        deck['slides'].extend(read(self.page(work, 'P2'))['slides'])
+        deck = bind_sources(deck, a.load_design(work), work, work/'deck_ir.json')
+        write(work/'deck_ir.json', deck)
+        incremental.begin(job)
+        job['revision']['changed'] = ['S1.answer']
+        story = read(work/'story_plan.json')
+        story['story'][0]['answer'] = 'The response is reproducible only under calibration.'
+        write(work/'story_plan.json', story)
+        info = incremental.descriptor(job, 'deck_ir', 'new-inputs')
+        self.assertEqual(info['required_page_ids'], ['P1'])
+        write(info['patch_path'], {'base': info['base'], 'pages': read(self.page(work, 'P1'))['slides']})
+        runner._accept(job, runner.BY_ARTIFACT['deck_ir'], 'new-inputs', 'deck_ir', Path(info['patch_path']))
+        revised = read(work/'deck_ir.json')
+        self.assertEqual(revised['slides'][1], deck['slides'][1])
+        self.assertIn(story['story'][0]['answer'], revised['slides'][0]['semantic']['speaker_notes'])
+        self.assertNotIn('revision', job)
+
     def test_only_the_failed_page_is_revised_and_unchanged_pages_reuse_measurement(self):
         work = self.prepare()
         p1 = self.page(work, 'P1')

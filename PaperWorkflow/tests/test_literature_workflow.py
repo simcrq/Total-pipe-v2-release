@@ -32,6 +32,7 @@ class LiteratureWorkflowTests(unittest.TestCase):
                 "# Methods\nThe sample was measured by Raman spectroscopy at 300 K.\n\n"
                 f"# Results\n![Cover]({(root / 'cover.svg').resolve()})\n"
                 "![Raman result](images/figure-1.png)\n"
+                "Fig. 1 | Raman spectrum.\n"
                 "The Raman peak shifted by 4 cm-1 and the result was reproducible.\n\n"
                 "# Conclusion\nThe measurement supports the proposed mechanism.\n",
                 encoding="utf-8",
@@ -50,6 +51,10 @@ class LiteratureWorkflowTests(unittest.TestCase):
             )
 
             self.assertEqual(result["schema_version"], 4)
+            figures = {item["path"]: item for item in result["artifacts"]["figure_assets_metadata"]}
+            self.assertEqual(figures["images/figure-1.png"]["figure_context"]["caption_excerpt"],
+                             "Fig. 1 | Raman spectrum.")
+            self.assertNotIn("figure_context", figures["cover.svg"])
             self.assertEqual(result["metadata"]["dois"], ["10.1234/example.1"])
             self.assertEqual(result["evidence"][0]["results"][0]["heading"], "Methods")
             self.assertEqual(result["related_documents"][0]["role"], "supplementary_candidate")

@@ -130,7 +130,7 @@ class AdapterTests(AgentCase):
             outputs = a.execute('rpa', job)
         normalize.assert_called_once()
         self.assertEqual(normalize.call_args.args[0], 'normalize-content')
-        self.assertNotIn('STALE_TEMPLATE_PLAN_MUST_NOT_PROPAGATE', (work/'ir_prompt.json').read_text())
+        self.assertNotIn('STALE_TEMPLATE_PLAN_MUST_NOT_PROPAGATE', (work/'ir_prompt.json').read_text(encoding='utf-8'))
         self.assertNotIn(work/'deck_plan.json', outputs)
 
     def test_missing_scientific_body_is_not_accepted_as_valid_ir(self):

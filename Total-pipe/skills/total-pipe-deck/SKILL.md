@@ -109,7 +109,14 @@ PDF 输入在进入 `queries` 前先执行独立 `ocr` 阶段，由 `Total-pipe/
 
 先调用 `pwf2rpa_story_prompt`，原样传 `model`、`reasoning_effort`、
 `selected_by_user=true`；子代理读取输出文件的完整 `instructions/evidence_store/output_shape`。
-未传 `out_path` 时输出在 workflow 旁。`story_prompt.json` 与四工具信封中的 `evidence_lookup` 自带统一证据检索入口：
+未传 `out_path` 时输出在 workflow 旁。
+已生成论文候选稿时，局部修改结论可从原任务的 `replan_from="story"` 开始。
+按[局部修订协议](../../docs/agent-adapter.md#按结论局部修订)处理 `next_action.incremental`，
+核对所有复用页和限定条件，继续执行原有委派及审读。
+
+选图时可先读 `figure_context.caption_excerpt`，
+再按 `caption_line`、`mention_lines` 回查包内 `paper.md` 并查看原图。图号匹配只用于定位。
+`story_prompt.json` 与四工具信封中的 `evidence_lookup` 自带统一证据检索入口：
 Story Planner / `scientific_review` / `page_design` 可随时用 `totalpipe_advance(job_id, evidence_query={mode:"search"|"outline"|"read_lines", ...})`
 或 CLI `evidence_lookup.command_prefix` 检索 `evidence_registry`（返回精确 `EV####`）、完整论文 Markdown（含公式、数值/图号引用、中英科研同义词扩展，并标记未入库段落）与配对补充材料，不改任务状态、不占修订预算。CLI 回退：
 

@@ -519,11 +519,52 @@ duration_ms 测量本地执行区间，不代表宿主模型的生成时间。wa
 事件采用固定字段，不记录提示正文、argv、模型私有推理或密钥。status 不追加事件；只有 start/advance
 与实际组件调用写事件。未完成的 started 区间可识别为中断，不能当作成功。
 
+## 按结论局部修订
+
+已到 `candidate_ready` 的论文任务（PDF、Markdown、workflow）可用原任务的
+`totalpipe_advance(job_id, replan_from="story")` 开始修订。先发这一次请求，再写补丁。
+适用于 PageScene 和 Deck IR。保留原始材料、查询、证据包和用户指定的模型。
+
+1. 查看 `next_action.incremental`。按当前任务书执行委派和审读，打开 `context_path`
+   查看可编辑的原文或相关页面。把补丁写入 `patch_path`，继续用当前 `artifact_kind` 和该文件绝对路径提交。
+   每个阶段都从最新响应复制 `base`。完整产物仍可按 `expected_output` 提交。
+2. Story 的 `changes` 仅替换 `fields` 列出的已有文字。下例假设一个科学单元对应一条叙述。
+   按实际 `narrative_map` 同步修改有关叙述、限定和结论，完整保留段落中的其他事实。
+
+```json
+{
+  "base": "<本阶段 incremental.base>",
+  "changes": {
+    "units.C_response": "在校准条件下，响应可重复。",
+    "S2.answer": "在校准条件下，响应可重复。"
+  }
+}
+```
+
+3. 原有科学审读、RPA 规范化、页面复审按阶段照常进行。页面设计和实现阶段提交
+   `{"base":"<当前 base>","pages":[...]}`，数组里放入 `required_page_ids` 对应的完整页面对象。
+   可额外替换其他已有页。Deck IR 的数组元素取自 `slides`，保留公共头与资产表，
+   更新讲稿或省略以便重新绑定，省略旧 `semantic.content_projection`。实现阶段还会纳入设计实际改动的页。
+4. 合并结果按原页序写回，仍执行整套检查。PageScene 能复用未改页面的渲染，
+   Deck IR 复用未改页的编写结果，仍整套编译。中途退出可通过 `totalpipe_status` 继续查看当前修订。
+
+范围按显式归属、复用、文案引用和限定关系计算。一段叙述覆盖多个单元且同时提交其中的单元修改时，
+按修改的单元定位。仅修改叙述时覆盖其全部映射单元。更改 `main_message` 或无法定位引用时覆盖全套。
+无显式引用的自由文字或讲稿可能仍需人工补选。涉及增删单元、变更证据或重组 Story 时提交完整 Story，
+下游回到全量流程。调整页序、数量、共享样式或资产时提交相应完整产物。
+缺少有效基线时沿用全量流程，过期补丁返回 `REVISION_STALE`。不要直接编辑 `.totalpipe/revision.json`。
+
 ## 恢复与文件边界
 
 - out/.totalpipe/job.json 存请求、指针、用户选择与 checkpoint；out/build/state.json 仍由编译器拥有。
 - registry 位于 `TOTALPIPE_AGENT_HOME/jobs/`，默认 `~/.local/state/total-pipe/jobs/`。只存输出目录，重启后可按 job_id 继续。
 - job 和 registry 原子写；OS 文件锁冲突返回 JOB_BUSY，进程退出释放锁。
+- PageScene 构建每画完一页就将可复用内容原子写入 `work/.page_scene_cache/<页序>.json`。
+  中断后用原 job_id 查询状态并按 next_action 继续。再次进入 build 时，会按页核对页面、位置、总页数、
+  引用文案、图片和徽标内容、共享配置与渲染代码。缓存缺失或校验失败会重画该页。
+  原始图片按哈希从输入重读，裁切结果可随缓存保存。带原生图表等额外关系的页面每次重新渲染。
+  删除缓存只影响复用。候选文件每次重新组装，结构检查和原生验收仍针对当前文件。
+  在 `build/qa_report.json` 的 `PAGE_SCENE_BUILT` 条目中查看 `source.rendered_pages` 和 `source.reused_pages`。
 - Agent 产物须是 work 内的真实文件，拒绝越界、`..` 和 symlink；组件证据包留在 evidence，输入包不搬目录。
 - 每次重新校验实际文件哈希、资源与上游依赖；缺失、改动、接入层源码 / 阶段表或 Git 版本变化使相应下游失效。
 - 依赖重试成功后清除旧失败；上游变化后，status 不再返回已经失效的诊断。

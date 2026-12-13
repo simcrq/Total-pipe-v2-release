@@ -50,6 +50,94 @@ def page_scene(title='一个器件完成两类功能', take='同一固定拓扑�
 
 
 class PageScenePipelineTests(AgentCase):
+    def test_cached_cropped_image_and_uncached_native_chart_survive_rebuild(self):
+        from agent.page_scene import Renderer
+        from agent.page_scene_cache import render_pages
+        from PIL import Image
+        work = self.out/'work'
+        work.mkdir(parents=True)
+        Image.new('RGB', (64, 32), 'blue').save(work/'wide.png')
+        scene = page_scene()
+        scene['pages'][0]['objects'] = [
+            {'type': 'image', 'path': 'wide.png', 'fit': 'cover', 'box': [1, 3, 2, 2]}]
+        scene['pages'].append({'id': 'P2', 'objects': [
+            {'type': 'chart', 'series': [{'name': 'A', 'values': [1, 3]}], 'box': [1, 3, 6, 3]}]})
+        for expected in ([], ['P1']):
+            renderer = Renderer(scene, work/'page_scene.json')
+            stats = render_pages(renderer, work/'.page_scene_cache')
+            self.assertEqual(stats['reused'], expected)
+            renderer.save(work/'result.pptx')
+            slides = Presentation(work/'result.pptx').slides
+            self.assertEqual([s.image.size for s in slides[0].shapes if hasattr(s, 'image')], [(32, 32)])
+            self.assertEqual([s.chart.series[0].values for s in slides[1].shapes if s.has_chart],
+                             [(1, 3)])
+
+    def test_figure_context_reaches_design_and_scene_prompts(self):
+        from agent import adapters, page_scene_binding
+        work = self.prepare_design()
+        context = {'image_line': 9, 'caption_line': 10, 'caption_excerpt': 'Fig. 1 | Device',
+                   'mention_lines': [5, 17]}
+        flow = workflow()
+        flow['artifacts'] = {'figure_assets_metadata': [
+            {'asset_id': 'a.png', 'path': 'a.png', 'figure_context': context},
+            {'asset_id': 'b.png', 'path': 'b.png'}]}
+        write(self.out/'workflow.json', flow)
+        write(work/'normalized_content.json', {'slide_briefs': []})
+        request = {'out_dir': str(self.out), 'language': 'zh', 'requirements': '',
+                   'presentation_type': 'group_meeting', 'source_kind': 'markdown'}
+        adapters.execute('page_design', {'request': request})
+        page_scene_binding.prepare(work, request)
+        for name in ('page_design_prompt.json', 'page_scene_prompt.json'):
+            figures = read(work/name)['figures']
+            self.assertEqual(figures[0]['figure_context'], context)
+            self.assertNotIn('figure_context', figures[1])
+
+    def test_resume_interrupted_build_and_recompile_changed_dependencies(self):
+        from agent.page_scene import Renderer
+        from PIL import Image
+        work = self.out/'work'
+        scene = page_scene()
+        scene['bindings'] = {'heading': 'Original'}
+        first = scene['pages'][0]
+        first['notes'] = 'Speaker notes'
+        first['objects'].append({'id': 'pic', 'type': 'image', 'path': 'test.png',
+                                 'box': [8, 3, 2, 2]})
+        scene['pages'].append(dict(page_scene()['pages'][0], id='P2', title_ref='heading'))
+        write(work/'page_scene.json', scene)
+        Image.new('RGB', (32, 32), 'red').save(work/'test.png')
+        calls = []
+        original = Renderer.render_page
+
+        def tracked(renderer, page, index, total):
+            calls.append(index)
+            if calls == [1, 2]:
+                raise InterruptedError
+            original(renderer, page, index, total)
+
+        with patch.object(Renderer, 'render_page', tracked):
+            with self.assertRaises(InterruptedError):
+                build_scene(work, self.out)
+            build_scene(work, self.out)
+            self.assertEqual(calls, [1, 2, 2])
+            scene['bindings']['heading'] = 'Updated'
+            scene['provenance'] = {'design_sha256': 'changed'}
+            write(work/'page_scene.json', scene)
+            build_scene(work, self.out)
+            self.assertEqual(calls, [1, 2, 2, 2])
+            Image.new('RGB', (32, 32), 'blue').save(work/'test.png')
+            build_scene(work, self.out)
+            self.assertEqual(calls, [1, 2, 2, 2, 1])
+            (work/'.page_scene_cache/2.json').write_text('broken')
+            build_scene(work, self.out)
+            self.assertEqual(calls, [1, 2, 2, 2, 1, 2])
+            build_scene(work, self.out)
+            self.assertEqual(len(calls), 6)
+        slides = Presentation(self.out/'build/candidate.pptx').slides
+        self.assertEqual(slides[0].notes_slide.notes_text_frame.text, 'Speaker notes')
+        self.assertIn('Updated', [s.text for s in slides[1].shapes if s.has_text_frame])
+        self.assertEqual([s.image.blob for s in slides[0].shapes if hasattr(s, 'image')],
+                         [(work/'test.png').read_bytes()])
+
     def prepare_design(self):
         work = self.out/'work'
         write(work/'page_design.json', page_design())

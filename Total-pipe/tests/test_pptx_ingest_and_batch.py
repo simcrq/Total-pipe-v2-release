@@ -62,6 +62,27 @@ class PptxSourceKindTests(unittest.TestCase):
             self.assertEqual(manifest['slides'][1]['images'][0]['width_px'], 320)
             self.assertTrue(Path(res['outline_path']).is_file())
 
+    def test_ingest_nested_groups_preserves_content_and_image_ownership(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = _make_sample_pptx(root / 'grouped.pptx')
+            prs = Presentation(src)
+            shapes = prs.slides[1].shapes
+            title, picture = shapes
+            inner = shapes.add_group_shape([picture, title])
+            caption = shapes.add_textbox(Inches(1), Inches(5), Inches(4), Inches(1))
+            caption.text = 'Figure caption'
+            shapes.add_group_shape([caption, inner])
+            prs.save(src)
+
+            result = ingest_pptx(src, root / 'work')
+            manifest = json.loads(Path(result['manifest_path']).read_text(encoding='utf-8'))
+            slide = manifest['slides'][1]
+            self.assertEqual(slide['texts'], ['Microstructure Figure', 'Figure caption'])
+            self.assertEqual(slide['title_guess'], 'Microstructure Figure')
+            self.assertEqual([img['width_px'] for img in slide['images']], [320])
+            self.assertEqual(manifest['master_or_layout_assets'], [])
+
     def test_end_to_end_pptx_job_auto_detect_and_optional_menu(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

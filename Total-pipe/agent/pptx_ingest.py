@@ -15,6 +15,7 @@ import zipfile
 
 from PIL import Image
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 
 def _extract_media(pptx_path: Path, assets_dir: Path) -> dict:
@@ -87,7 +88,7 @@ def _extract_table(shape) -> list:
 
 def _shape_image_name(slide, shape) -> str | None:
     try:
-        if shape.shape_type == 13:  # PICTURE
+        if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
             r_id = shape._pic.blipFill.blip.rEmbed
             rel = slide.part.rels.get(r_id)
             if rel is not None:
@@ -95,6 +96,15 @@ def _shape_image_name(slide, shape) -> str | None:
     except Exception:
         return None
     return None
+
+
+def _iter_content_shapes(shapes):
+    """Keep each group together since children use group-local coordinates."""
+    for shape in sorted(shapes, key=lambda s: (int(s.top or 0), int(s.left or 0))):
+        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+            yield from _iter_content_shapes(shape.shapes)
+        else:
+            yield shape
 
 
 def ingest_pptx(pptx_path, work_dir) -> dict:
@@ -114,12 +124,11 @@ def ingest_pptx(pptx_path, work_dir) -> dict:
     used_in_slides = set()
     slides_out = []
     for idx, slide in enumerate(prs.slides, 1):
-        shapes_sorted = sorted(slide.shapes, key=lambda s: (int(s.top or 0), int(s.left or 0)))
         texts = []
         tables = []
         charts = []
         images = []
-        for shp in shapes_sorted:
+        for shp in _iter_content_shapes(slide.shapes):
             if shp.has_table:
                 tbl = _extract_table(shp)
                 if tbl:

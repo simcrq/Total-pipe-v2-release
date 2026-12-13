@@ -495,7 +495,8 @@ def finalize_design(work, design=None):
                                   for entry in flow.get('evidence_registry') or []}
             prompt['figures'] = [{'asset_id': item.get('asset_id'), 'path': item.get('path'),
                                   'source_width_px': item.get('source_width_px'),
-                                  'source_height_px': item.get('source_height_px')}
+                                  'source_height_px': item.get('source_height_px'),
+                                  **({'figure_context': item['figure_context']} if item.get('figure_context') else {})}
                                  for item in (flow.get('artifacts') or {}).get('figure_assets_metadata') or []]
             prompt['workflow_root'] = str(Path(workflow).parent)
         except (OSError, ValueError, KeyError):
@@ -1009,7 +1010,8 @@ def execute(stage, job):
         # PDF run fills) is why earlier designs never saw a single image.
         figures = [{'asset_id': item.get('asset_id'),
                     'path': item.get('path') or item.get('asset_id'),
-                    'width': item.get('source_width_px'), 'height': item.get('source_height_px')}
+                    'width': item.get('source_width_px'), 'height': item.get('source_height_px'),
+                    **({'figure_context': item['figure_context']} if item.get('figure_context') else {})}
                    for item in (value.get('artifacts') or {}).get('figure_assets_metadata') or []]
         content = read(work/'normalized_content.json')
         # RPA remains the content transport; its paraphrased bodies are not a second scientific

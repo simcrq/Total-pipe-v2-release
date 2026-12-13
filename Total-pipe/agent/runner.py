@@ -8,6 +8,7 @@ import uuid
 
 from . import COMPONENT
 from . import adapters as a
+from . import incremental
 from .state import (JobError, read, write, sha, digest, dependency, checkpoint, valid_record,
                     locked, save, locate, home, confined, snapshot, code_hash, resources)
 from .state import validate_job
@@ -194,6 +195,10 @@ def envelope(job, stage, failure=None, detail='summary', upstream=None):
             paging = descriptor(job, upstream if upstream is not None else current(job)[1])
             if paging:
                 action['page_authoring'] = paging
+        if job.get('revision') and artifact in incremental.ARTIFACTS:
+            partial = incremental.descriptor(job, artifact, upstream or current(job)[1])
+            if partial:
+                action['incremental'] = partial
         if prompt and not prompt.is_file() and (stage.get('prepare') or sid == 'deck_ir'):
             status = 'running'
             action = {'type': 'none', 'reason': 'ADVANCE_REQUIRED', 'tool': 'totalpipe_advance'}
@@ -446,7 +451,8 @@ def _accept(job, stage, upstream, kind, path):
     path = confined(path, work)
     if target['id'] != stage['id']:
         old = job['checkpoints'].get(target['id'], {})
-        if old.get('files', {}).get(str(path)) == sha(path):
+        if old.get('files', {}).get(str(path)) == sha(path) or (
+                old.get('patch_sha256') and old['patch_sha256'] == sha(path)):
             return  # Continue unfinished downstream components even for a duplicate submission.
         raise JobError('ARTIFACT_STAGE_MISMATCH', f'Current stage is {stage["id"]}.', 'Submit its expected artifact first.')
     attempt_key = digest([stage['id'], upstream])
@@ -463,6 +469,10 @@ def _accept(job, stage, upstream, kind, path):
             value = read(path)
         except ValueError as error:
             raise a.Failure('ARTIFACT_INVALID_JSON', 'Write valid UTF-8 JSON to expected_output.', 'author_artifact', stage['id']) from error
+        patch = value if (kind in incremental.ARTIFACTS and isinstance(value, dict)
+                          and 'base' in value and 'schema_version' not in value) else None
+        if patch is not None:
+            value = incremental.merge(job, kind, upstream, patch)
         if kind == 'queries':
             a.check_queries(value)
         elif kind == 'story_plan':
@@ -546,7 +556,7 @@ def _accept(job, stage, upstream, kind, path):
         # Persist the canonical representation, including the devices written from the design and
         # the authoring shorthands (latex, diagram, automatic inline math) expanded in place.
         a.persist_ir(value, path, destination)
-    elif kind == 'page_scene' or destination != path:
+    elif patch is not None or kind == 'page_scene' or destination != path:
         # Scene binding expands recipes and supplies bindings, provenance and
         # absolute image paths even when the author used expected_output.
         write(destination, value)
@@ -563,7 +573,15 @@ def _accept(job, stage, upstream, kind, path):
         paths = [destination, *image_paths(value)]
     else:
         paths = [destination]
-    checkpoint(job, stage['id'], paths, upstream)
+    if kind == 'story_plan':
+        if patch is not None:
+            job['revision']['changed'] = sorted(patch['changes'])
+        else:
+            job.pop('revision', None)
+    if kind in ('page_scene', 'deck_ir'):
+        job.pop('revision', None)
+    checkpoint(job, stage['id'], paths, upstream,
+               patch_sha256=sha(path) if patch is not None and destination != path else None)
     job.pop('last_error', None)
 
 
@@ -1018,6 +1036,11 @@ def advance(job_id, artifact_kind=None, artifact_path=None, inputs=None, replan_
                         raise ValueError('Topic jobs can replan from page_design, page_scene, deck_ir, visual_design or build.')
                     emit(out, 'replan_requested', job_id=job_id, stage=stage['id'],
                          target_stage=replan_from, status='success')
+                    if NAMES.index(replan_from) <= NAMES.index('story'):
+                        job.pop('revision', None)
+                    if (replan_from == 'story' and stage['kind'] == 'terminal'
+                            and job['request']['source_kind'] in ('pdf', 'markdown', 'workflow')):
+                        incremental.begin(job)
                     invalidate(job, replan_from)
                     if NAMES.index(replan_from) <= NAMES.index('deck_ir'):
                         job.pop('ir_pages', None)
@@ -1042,6 +1065,7 @@ def advance(job_id, artifact_kind=None, artifact_path=None, inputs=None, replan_
                     result, assembled = submit(job, upstream, confined(artifact_path, out/'work'))
                     if not assembled:
                         return {**envelope(job, stage), 'page_result': result}
+                    job.pop('revision', None)
                     checkpoint(job, 'deck_ir', [Path(p) for p, hashed in a.resources(out/'work/deck_ir.json').items() if hashed is not None], upstream)
                     job.pop('last_error', None)
                     page_result = result
@@ -1076,6 +1100,8 @@ def advance(job_id, artifact_kind=None, artifact_path=None, inputs=None, replan_
                             continue
                         if stage['kind'] != 'component':
                             prepare_next(job, stage)
+                            if job.get('revision') and stage.get('artifact') in incremental.ARTIFACTS:
+                                incremental.prepare(job, stage['artifact'], upstream)
                             result = envelope(job, stage, upstream=upstream)
                             if repair_result:
                                 result['repair_result'] = repair_result

@@ -221,9 +221,11 @@ def valid_record(record, upstream):
                 all(expected is not None and snapshot(path) == expected for path, expected in record['files'].items()))
 
 
-def checkpoint(job, stage, paths, upstream):
+def checkpoint(job, stage, paths, upstream, *, patch_sha256=None):
     files = {str(Path(path).resolve()): snapshot(path) for path in paths}
     if not files or any(value is None for value in files.values()):
         raise JobError('STAGE_OUTPUT_MISSING', 'A component did not produce every required output.', 'Inspect its log and retry the current stage.')
     job['checkpoints'][stage] = {'upstream': upstream, 'files': files}
+    if patch_sha256:
+        job['checkpoints'][stage]['patch_sha256'] = patch_sha256
     save(job)
